@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from langchain_agent.skills_sync.discovery import discover_skills
-from langchain_agent.skills_sync.models import KIND_EXTERNAL, KIND_INTERNAL
+from agent_starter_demo.skills_sync.discovery import discover_skills
+from agent_starter_demo.skills_sync.models import KIND_EXTERNAL, KIND_INTERNAL
 
 
 def test_discovery_orders_internal_then_external(repo_root: Path) -> None:

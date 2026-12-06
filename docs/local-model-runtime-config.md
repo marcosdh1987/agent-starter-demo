@@ -19,7 +19,8 @@ these levers step by step.
 
 ## Priority order (start here)
 
-When you want to develop with self-hosted models via the ai-gateway, apply these in order.
+When you want to develop with self-hosted models via your LLM gateway (LiteLLM), apply
+these in order.
 The top items are **mechanical** (enforced no matter what the model does); the bottom are
 **discipline**. This ordering is the whole playbook — everything below is detail.
 
@@ -65,7 +66,7 @@ The same levers apply when the *application* talks to LM Studio directly:
 ```bash
 MODEL_PROVIDER=lmstudio
 MODEL_NAME=qwen/qwen3.6-35b-a3b      # `make lmstudio-doctor` lists the served ids
-LMSTUDIO_BASE_URL=http://192.168.0.223:1234/v1
+LMSTUDIO_BASE_URL=http://192.168.1.50:1234/v1
 MAX_TOKENS=8000
 ```
 
@@ -88,10 +89,12 @@ exists. The agent reports that honestly (`escalated=True`,
 `stop_reason=max_tokens`) rather than presenting half an answer, which is the
 right behaviour and also the reason a too-low cap looks like a broken provider.
 
-The reflection loop needs no adjustment. A reasoning model often answers the
-critic with empty content (`finish_reason: stop`, one completion token);
-`parse_verdict` classifies that as `ReflectionVerdict.EMPTY` and stops, since
-another turn cannot act on silence. Before that verdict existed, an empty
+Nothing else needs adjusting: the installed graph is a tool loop with no
+critic. If you wire the `reflect` node (`docs/building-your-agent.md` → Adding
+a critic), its policy already handles reasoning models. Such a model often
+answers the critic with empty content (`finish_reason: stop`, one completion
+token); `parse_verdict` classifies that as `ReflectionVerdict.EMPTY` and stops,
+since another turn cannot act on silence. Before that verdict existed, an empty
 critique became the instruction "improve your answer based on this feedback:"
 with nothing after the colon, and the run spent its remaining iterations on it.
 

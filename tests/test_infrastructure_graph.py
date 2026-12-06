@@ -8,30 +8,33 @@ from unittest.mock import MagicMock
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from langchain_agent.application.ports import ConversationStore, StructuredExtractor
-from langchain_agent.domain.orchestration.agents import AgentDefinition
-from langchain_agent.domain.policy.preconditions import (
+from agent_starter_demo.application.ports import ConversationStore, StructuredExtractor
+from agent_starter_demo.domain.orchestration.agents import AgentDefinition
+from agent_starter_demo.domain.policy.preconditions import (
     PolicyEngine,
     Precondition,
     ThresholdRule,
 )
-from langchain_agent.domain.tools.errors import (
+from agent_starter_demo.domain.tools.errors import (
     ErrorCategory,
     ResultStatus,
     ToolResultEnvelope,
 )
-from langchain_agent.infrastructure.conversation import (
+from agent_starter_demo.infrastructure.conversation import (
     InMemoryConversationStore,
     LangGraphConversationStore,
 )
-from langchain_agent.infrastructure.graph.checkpointing import (
+from agent_starter_demo.infrastructure.graph.checkpointing import (
     build_checkpointer,
 )
-from langchain_agent.infrastructure.graph.hooks import GuardedToolNode, envelope_facts
-from langchain_agent.infrastructure.model.structured import (
+from agent_starter_demo.infrastructure.graph.hooks import (
+    GuardedToolNode,
+    envelope_facts,
+)
+from agent_starter_demo.infrastructure.model.structured import (
     LangChainStructuredExtractor,
 )
-from langchain_agent.infrastructure.tools.scoped import scope_tools, tool_name
+from agent_starter_demo.infrastructure.tools.scoped import scope_tools, tool_name
 
 # ----------------------------------------------------------------------
 # Checkpointing

@@ -25,7 +25,7 @@ LiteLLM aliases. When routing through the AI Gateway, pin those aliases in
 `.claude/settings.local.json` with `ANTHROPIC_DEFAULT_OPUS_MODEL`,
 `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, and
 `ANTHROPIC_DEFAULT_FABLE_MODEL`. The mapping lives in
-`src/langchain_agent/skills_sync/agents.py` (`_CLAUDE_TIER_DEFAULT_MODEL`). The
+`src/agent_starter_demo/skills_sync/agents.py` (`_CLAUDE_TIER_DEFAULT_MODEL`). The
 exact local models are placeholders — pick what your hardware runs. Keep the
 **tier names** stable; only the right-hand mapping changes per runtime.
 
@@ -78,7 +78,7 @@ Workflow: open `make opencode`, stay in **Plan** (the free big model) to design 
 change, then `Tab` to **Build** (your local Qwen Coder) to implement it — big-model
 planning, zero-cost local execution.
 
-Prefer NVIDIA NIM through your ai-gateway instead? Set one of the configured aliases,
+Prefer NVIDIA NIM through your LLM gateway (LiteLLM) instead? Set one of the configured aliases,
 for example `OPENCODE_MODEL_PLAN=gateway/nim-nemotron-ultra-550b`. Available gateway
 aliases are `gateway/nim-nemotron-super-120b`, `gateway/nim-nemotron-ultra-550b`,
 `gateway/nim-llama3.3-70b`, `gateway/nim-llama4-maverick-17b`,
@@ -169,7 +169,7 @@ A concrete instance of the tiers above for spikes driven via Copilot / OpenCode 
 - **Temperature:** 0.2.
 - **One model for plan and build** (or a planner only slightly stronger) — mind the
   planner↔executor gap.
-- **Driver:** OpenCode (`make opencode`) routed through the ai-gateway — **not** Copilot agent
+- **Driver:** OpenCode (`make opencode`) routed through an LLM gateway — **not** Copilot agent
   mode (its ~9k-token prompt saturates a 32k window). Build = `gateway/...-build` (local),
   plan = strong cloud; usage shows in Langfuse. See `docs/local-model-runtime-config.md`.
 

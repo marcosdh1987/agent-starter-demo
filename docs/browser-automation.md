@@ -5,14 +5,15 @@ An opt-in capability that lets an agent read web pages in a real browser
 manual sign-in, pages to watch over time. It gives the model one read-only
 tool and keeps every decision about where the browser may go in code.
 
-Status: **opt-in, read-only.** A project carries it only when created with
-`make init ... WITH=browser`; without that flag none of it exists. Decision
+Status: **opt-in, read-only.** This repository includes the capability; it
+stays inert (and Playwright stays uninstalled) until you enable it below. Decision
 record: [ADR-0017](adr/0017-opt-in-browser-capability-on-a-browser-owned-thread.md).
 
-The knowledge behind it, earned building `bot-notion-v1`, is in the
-development skill `build_browser_agent` (`.github/skills-project/`), which a
-coding assistant loads when a task needs a browser. This page is the user
-guide; the skill is the engineering background.
+The knowledge behind it, earned in a production browser agent built from this
+template, is in the development skill `build_browser_agent`
+(`.github/skills-project/`), which a coding assistant loads when a task needs
+a browser. This page is the user guide; the skill is the engineering
+background.
 
 ## Do you need a browser?
 
@@ -24,21 +25,17 @@ not offer, or is reachable only through the UI.
 ## Enable it
 
 ```bash
-make init NAME=my_agent TYPE=tool_loop WITH=browser     # add ,skills for runtime skills
 make browser-install                                     # browser extra + Chromium
 echo 'BROWSER_ALLOWED_ORIGINS=https://status.example.com' >> .env
 make browser-smoke                                       # real Chromium, local app, no credentials
 ```
-
-For a project created without it, see `docs/project-init.md` → Adding one
-later, with `FEATURE=browser`.
 
 Then give the agent the tool. `build_local_tools` in
 `infrastructure/tools/providers.py` is the one function every entry point
 reads:
 
 ```python
-from my_agent.infrastructure.tools.browser import shared_browser_toolkit
+from agent_starter_demo.infrastructure.tools.browser import shared_browser_toolkit
 
 def build_local_tools(config):
     return [*shared_browser_toolkit().tools]
@@ -53,8 +50,8 @@ composition root that manages its own lifecycle.
 ## Configure it
 
 All settings use the `BROWSER_` prefix and live in
-`infrastructure/browser/settings.py`, not in `config.py`, so a project without
-the feature has none of them.
+`infrastructure/browser/settings.py`, not in `config.py`, so an agent that does
+not use the capability reads none of them.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -155,9 +152,9 @@ flowchart LR
 to the thread that created them, and LangGraph's stock tool node runs tools on
 executor threads (`tests/test_browser_tools.py` keeps that hazard as a test).
 `BrowserWorker` gives the browser a thread of its own: callers on any thread
-submit a job and get plain data back. The graph keeps its stock tool node, no
-blueprint changes, and the CLI, the API, Studio and deterministic code all use
-the same object.
+submit a job and get plain data back. The graph keeps its stock tool node, the
+graph builder is unchanged, and the CLI, the API, Studio and deterministic code
+all use the same object.
 
 **Lifecycle.** Whoever builds the toolkit owns it. The shared one stops at
 process exit or at `close_shared_browser_toolkit()`; a private one at
@@ -251,7 +248,7 @@ production console, finance):
 ## Signing in
 
 ```bash
-echo 'BROWSER_PROFILE_DIR=~/.local/share/my_agent/browser-profile' >> .env
+echo 'BROWSER_PROFILE_DIR=~/.local/share/agent_starter_demo/browser-profile' >> .env
 make browser-login URL=https://app.example.com READY='nav[aria-label="Account"]'
 ```
 
@@ -276,7 +273,7 @@ scheduler itself is not built. See the skill's
 
 ## With runtime skills
 
-With `WITH=skills,browser`, `examples/browser_skills_agent.py` puts
+With both features present, as here, `examples/browser_skills_agent.py` puts
 `read_web_page` behind a `web-research` skill that needs the `web:read`
 permission. The model sees the browser tool only after activating the skill,
 a call made without it is refused by the skill gate before the browser is
@@ -304,7 +301,7 @@ the same observation taken without a model, and two refused URLs.
 
 Measured on macOS arm64 with Playwright 1.65:
 
-| | Without the feature | With it, unused | With it, in use |
+| | Not installed (the default) | Installed, unused | Installed, in use |
 |---|---|---|---|
 | Default agent import and build | unchanged (`make footprint`) | unchanged: nothing browser-related is imported by default | — |
 | Building the toolkit | — | about 0.5 s, Playwright not imported | — |
@@ -313,7 +310,7 @@ Measured on macOS arm64 with Playwright 1.65:
 | First call (launch Chromium and render) | — | — | about 0.7 s |
 | Later calls on a local page | — | — | about 12 ms |
 
-## What was learned from `bot-notion-v1`, and where it lives now
+## What was learned in production, and where it lives now
 
 | Learned there | Here |
 |---|---|
@@ -333,17 +330,25 @@ Not carried over: everything Notion-specific (selectors, page-id policy,
 mutations, models) and the `SequentialToolNode` and API actor, both replaced
 by the worker.
 
-## What a project without the feature does not have
+## What an agent that does not use it pays
 
-No Playwright in the install, no Chromium download, no browser module, test,
-example or doc, no browser settings in `config.py`, no browser tool schema
-and no browser text in the runtime prompt. `tests/test_default_footprint.py`
-checks that a default agent never imports Playwright or a browser module, and
-that Playwright is not a base dependency. What does remain: the `browser`
-extra declared in `pyproject.toml` (installs nothing unless asked), the
-`browser-*` Make targets (they explain the feature is absent), three
-`.gitignore` lines, and the development skill, which costs one line in each
-coding assistant's skill list and nothing at runtime.
+Nothing at runtime. Until you run `make browser-install` and bind the tool,
+there is no Playwright in the install, no Chromium download, no browser module
+imported, no browser settings in `config.py`, no browser tool schema and no
+browser text in the runtime prompt. `tests/test_default_footprint.py` checks
+that a default agent never imports Playwright or a browser module, and that
+Playwright is not a base dependency. What the repository carries either way:
+the source and tests of the capability, the `browser` extra declared in
+`pyproject.toml` (installs nothing unless asked), the `browser-*` Make
+targets, the `.gitignore` entries for profiles, HAR files and traces, and the
+development skill, which costs one line in each coding assistant's skill list.
+
+To remove the capability altogether, delete its files together: `domain/browser/`,
+`application/browser_service.py`, `infrastructure/browser/`,
+`infrastructure/tools/browser.py`, `interface/cli/browser_login.py`, the
+`tests/test_browser_*.py` files and the `examples/browser_*` files. Then run
+`make check`, which reports anything that still refers to them
+(`docs/building-your-agent.md` → What to delete if you want less).
 
 ## Limitations
 

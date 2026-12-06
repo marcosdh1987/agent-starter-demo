@@ -25,19 +25,19 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import StructuredTool, tool
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.prompts.defaults import REFLECTION_SYSTEM_PROMPT
-from langchain_agent.domain.tools.errors import ErrorCategory, ToolResultEnvelope
-from langchain_agent.infrastructure.graph.builder import build_graph
-from langchain_agent.infrastructure.tools.mcp import build_mcp_tools
-from langchain_agent.infrastructure.tools.sync_bridge import (
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.prompts.defaults import REFLECTION_SYSTEM_PROMPT
+from agent_starter_demo.domain.tools.errors import ErrorCategory, ToolResultEnvelope
+from agent_starter_demo.infrastructure.graph.builder import build_graph
+from agent_starter_demo.infrastructure.tools.mcp import build_mcp_tools
+from agent_starter_demo.infrastructure.tools.sync_bridge import (
     ensure_sync_invocable,
     run_coroutine_sync,
 )
 
 _LLM_BINDINGS = (
-    "langchain_agent.infrastructure.graph.nodes.build_llm",
-    "langchain_agent.infrastructure.graph.builder.build_llm",
+    "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+    "agent_starter_demo.infrastructure.graph.builder.build_llm",
 )
 
 
@@ -94,14 +94,14 @@ def _run_graph(tools: list, model: OneToolCallModel) -> dict:
 
 
 def _installed_graph_has_tools() -> bool:
-    """Whether the shape this project installed can call a tool at all."""
+    """Whether the graph ``build_graph`` compiles can call a tool at all."""
     config = AgentConfig(_env_file=None, openai_api_key="test-key")
     return "tools" in build_graph(config, []).get_graph().nodes
 
 
 requires_tools = pytest.mark.skipif(
     not _installed_graph_has_tools(),
-    reason="this graph shape has no tool node (the `minimal` blueprint)",
+    reason="this graph shape has no tool node",
 )
 
 

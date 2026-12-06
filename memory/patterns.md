@@ -16,14 +16,9 @@
 
 ## Structure
 
-- **Two audiences, one tree.** Product code lives under `src/`; study material
-  lives in top-level `learning/` and is deleted by `make init`. Anything under
-  `src/` is renamed into a downstream project, so nothing that should not travel
-  belongs there. `skills_sync/` is the other non-product subpackage — harness
-  tooling, excluded from the wheel and from the layer rules.
-- **Blueprints are consumed, not shipped.** `blueprints/<type>/builder.py` holds
-  an alternative agent graph. `make init TYPE=x` copies one into the package and
-  deletes the directory. A blueprint is a menu item, never a runtime dependency.
+- **Product code and harness tooling share one tree.** Product code lives under
+  `src/`. `skills_sync/` is the one non-product subpackage — harness tooling,
+  excluded from the wheel and from the layer rules.
 - **Capabilities are opt-in.** Only the graph, the checkpointer, the conversation
   store and the tracer are wired by `Agent()`. Everything in `domain/policy`,
   `domain/evidence`, `domain/extraction`, `domain/batch`, `domain/review` and the
@@ -49,9 +44,8 @@
   output: a fan-out and a serial loop return identical results, and a blocked
   tool call and a failed one both produce an error message. Those tests assert on
   `run_parallel` being called once, and on the tool mock never being called.
-- **Anti-patterns are failing tests.** Where the exam asks you to recognise a
-  mistake, this repository encodes it as a test rather than a paragraph — see the
-  anti-pattern index in `docs/certification-map.md`.
+- **Anti-patterns are failing tests.** Where there is a mistake worth
+  recognising, this repository encodes it as a test rather than a paragraph.
 - **Examples and scripts are tested like code.** `examples/` and `scripts/` are on
   `sys.path` via `tests/conftest.py` and are linted and type-checked by
   `make check`. An example that does not run is worse than no example.

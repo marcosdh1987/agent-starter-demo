@@ -1,10 +1,12 @@
-# ADR-0009: Ship the Observatory's emitter only; the backend lives in ai-gateway
+# ADR-0009: Ship the Observatory's emitter only; the backend lives in a central collector
 
 - **Status:** Accepted
 - **Date:** 2026-09-11
 - **Deciders:** Marcos Soto
 - **Related:** amends `docs/adr/0008-engineering-delivery-observatory.md`;
   `docs/engineering-delivery-observatory.md`
+- **Update 2026-12-06:** for the public release the emitter default changed to
+  `OBSERVABILITY_MODE=disabled` (opt-in).
 
 ## Context
 
@@ -25,7 +27,7 @@ repository is — a template that every new agent project is cloned from.
 - **The contract was open.** `attributes: dict[str, Any]` was guarded by a
   forbidden-key list, but a bag is a bag: a new caller could add any key that
   was not on the list. Privacy rested on the list being complete.
-- **A central AI gateway now exists.** `ai-gateway` already fronts LiteLLM, and
+- **A central AI gateway now exists.** It already fronts LiteLLM, and
   token/cost correlation — the reserved `ai_usage` observation — belongs where
   the usage is seen, not on a developer's machine.
 
@@ -34,8 +36,9 @@ repository is — a template that every new agent project is cloned from.
 1. **This repository is an emitter, not a platform.** `observability/` keeps
    the client (`client/`) and the wire contract (`domain/`) and nothing else.
    The collector, the database, the projection, the provisioning and the
-   compose file are removed from the tree (they remain in history at
-   `8884821`) and move to `ai-gateway`.
+   compose file are removed from the tree (they existed in an earlier
+   in-tree version) and move to a central Observatory collector, which is
+   not included in this repository.
 2. **The schema is closed.** `DevelopmentEvent.attributes` and
    `AiObservation.attributes` are typed pydantic models with `extra="forbid"`.
    There is no free-form dict on the wire. The forbidden-key list stays as a
@@ -74,15 +77,15 @@ exclusions in `observability/`, and every module in it is unit-tested against a
 real git repository. Privacy is a property of the type system rather than of a
 list: `tests/observability/test_domain_contract.py` fails the moment a field
 named `commit_message` or `path` is declared anywhere on the wire. The contract
-`ai-gateway` must implement is written down in one place, before it is built.
+a collector must implement is written down in one place, before it is built.
 
 **Harder.** A developer can no longer see a dashboard without a central
-Observatory running somewhere. Until `ai-gateway` implements `POST /events`,
+Observatory running somewhere. Until a collector implements `POST /events`,
 `POST /ai-observations` and `GET /health`, telemetry is emitted into a void —
 which is the same as before for anyone who never ran `make observability-up`,
-and is what `observability-doctor` says plainly. The old collector at `8884821`
-accepts `schema_version` 3, not 4; porting it means adopting the typed
-attributes.
+and is what `observability-doctor` says plainly. The old collector, from an
+earlier in-tree version, accepts `schema_version` 3, not 4; porting it means
+adopting the typed attributes.
 
 **Accepted risks.** Heartbeats are lost if the backend is down at that moment
 (only snapshots are retried, because only they are idempotent). Untracked-file

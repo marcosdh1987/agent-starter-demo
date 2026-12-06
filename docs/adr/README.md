@@ -4,6 +4,16 @@ An ADR captures a single significant decision: the context that forced a choice,
 choice made, and its consequences. ADRs are immutable once accepted — if a decision
 changes, write a new ADR that supersedes the old one rather than editing history.
 
+> **Provenance.** These records were inherited from the template this
+> repository was generated from, and they are kept as history. Some mention
+> template-only mechanisms that are not part of this repository: several graph
+> shapes ("blueprints"), a `make init` step, and flags that left optional
+> features out of a new project. This repository installs one graph, the tool
+> loop without a critic (`docs/architecture/agent-graphs.md`), and keeps every
+> optional feature (the inspector, runtime skills and browser automation), each
+> inert until used. Where a record mentions a `reflect` node, the reflection
+> building blocks still exist but are not wired into the installed graph.
+
 ## When to write an ADR
 
 Write one whenever you make a decision that is **hard to reverse** or that future
@@ -37,7 +47,7 @@ The `/adr` slash command (Claude Code) scaffolds a new record from the template.
 - [0006 — Add LM Studio as a runtime provider without shipping a default model](0006-lmstudio-as-a-runtime-provider.md)
 - [0007 — Observe the development process, not the agent runtime](0007-ai-delivery-observatory-scope.md) *(superseded by 0008)*
 - [0008 — Derive work units from git; treat AI as an added dimension](0008-engineering-delivery-observatory.md) *(amended by 0009)*
-- [0009 — Ship the Observatory's emitter only; the backend lives in ai-gateway](0009-emitter-only-engineering-telemetry.md)
+- [0009 — Ship the Observatory's emitter only; the backend lives in a central collector](0009-emitter-only-engineering-telemetry.md)
 - [0010 — Serve Studio from a dedicated entrypoint and a pinned CLI overlay](0010-langgraph-studio-as-a-pinned-overlay.md)
 - [0011 — Record execution events from LangGraph's own stream; inspect them locally](0011-execution-events-and-local-inspector.md)
 - [0012 — Export runtime telemetry through one OpenTelemetry provider](0012-runtime-observability-over-opentelemetry.md) *(proposed)*

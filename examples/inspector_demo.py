@@ -38,24 +38,24 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
 
-from langchain_agent.application.agent_service import AgentService
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.execution.redaction import CaptureMode
-from langchain_agent.domain.prompts.defaults import REFLECTION_SYSTEM_PROMPT
-from langchain_agent.domain.reflection import FEEDBACK_TEMPLATE
-from langchain_agent.domain.tools.errors import ErrorCategory, ToolResultEnvelope
-from langchain_agent.infrastructure.graph.builder import build_graph
-from langchain_agent.infrastructure.inspector import (
+from agent_starter_demo.application.agent_service import AgentService
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.execution.redaction import CaptureMode
+from agent_starter_demo.domain.prompts.defaults import REFLECTION_SYSTEM_PROMPT
+from agent_starter_demo.domain.reflection import FEEDBACK_TEMPLATE
+from agent_starter_demo.domain.tools.errors import ErrorCategory, ToolResultEnvelope
+from agent_starter_demo.infrastructure.graph.builder import build_graph
+from agent_starter_demo.infrastructure.inspector import (
     JsonlRunStore,
     RecordingGraphRunner,
     configuration_fingerprint,
 )
-from langchain_agent.infrastructure.observability import NullTracer
+from agent_starter_demo.infrastructure.observability import NullTracer
 
 # Where the installed graph shape may bind `build_llm` (see tests/test_graph.py).
 _LLM_BINDINGS = (
-    "langchain_agent.infrastructure.graph.nodes.build_llm",
-    "langchain_agent.infrastructure.graph.builder.build_llm",
+    "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+    "agent_starter_demo.infrastructure.graph.builder.build_llm",
 )
 
 _CITIES = {"paris": {"country": "France", "population_millions": 2.1}}
@@ -229,7 +229,7 @@ def record_scripted(directory: str) -> list[str]:
 
 
 def record_live(directory: str, question: str) -> str:
-    from langchain_agent.agent import Agent
+    from agent_starter_demo.agent import Agent
 
     agent = Agent(AgentConfig(inspector_enabled=True, inspector_dir=directory))
     return str(agent.run(question))

@@ -8,14 +8,17 @@ shipped entry point calls it.
 
 > **Since this baseline.** B-01 to B-06 are fixed (`backlog.md` → Resolved),
 > so the "Broken", "with defects" and "execution fails" entries in §2 and the
-> table in §4 describe the tree at `83716bf`, not today's. Runtime and install
-> cost are measured in `footprint.md`.
+> table in §4 describe the tree as it was at this baseline, not today's. Runtime and install
+> cost are measured in `footprint.md`. The baseline was taken on the template
+> this repository was generated from: the branch and commit ids below belong
+> to that template's history, and it compiled three graph shapes where this
+> repository installs one (the tool loop).
 
 ## 1. Repository state and quality gate
 
 | Item | Value | How verified |
 |---|---|---|
-| Branch / tree | `develop` @ `83716bf`, clean before this work | `git status` |
+| Branch / tree | the template's development branch, clean before this work | `git status` |
 | `make check` (baseline) | **passed**: ruff format/lint, bandit, mypy (120 files), **1097 passed, 4 skipped**, coverage **94.92 %** (floor 88) | ran `make check` |
 | Locked stack | langgraph 1.0.9, langgraph-checkpoint 4.0.0, langchain-core 1.5.3, langfuse 3.14.5, fastapi 0.133.1, starlette 0.52.1, mcp 1.27.1, langchain-mcp-adapters 0.2.2 | `uv.lock` |
 | Upstream latest (for contrast) | langgraph 1.2.24, langfuse 5.2.0, langgraph-api 0.19.1, mcp 2.3.0 | PyPI, see `technology-assessment.md` |
@@ -27,7 +30,7 @@ checks (`tests/test_lmstudio_live.py`).
 
 | Capability | Status | Evidence |
 |---|---|---|
-| Reflection / tool_loop / minimal graphs | **Verified**: compiled and run with a scripted model | `make graph-export`; `make inspector-demo` |
+| Agent graph (tool loop, the installed shape) | **Verified**: compiled and run with a scripted model. The baseline also compiled the template's reflection and minimal shapes, which this repository does not install | `make graph-export`; `make inspector-demo` |
 | Stop-reason routing, escalation on `max_tokens` | **Verified** | inspector demo run 3 (`stop_reason=max_tokens`, `escalated=true`) |
 | Safety valve (`MAX_TOOL_CALLS`, wall clock) | Unit-tested against the compiled graph | `tests/test_graph.py` |
 | Tool envelope (`ToolResultEnvelope`) | **Verified** | demo run 2 records `error_category=transient` |
@@ -36,7 +39,7 @@ checks (`tests/test_lmstudio_live.py`).
 | Checkpointer `sqlite` | **Broken** (B-05) | `build_checkpointer("sqlite")` raises |
 | Conversation fork / history | Python API only, no HTTP or CLI surface | `agent.py:183-193` |
 | MCP client (tools) | Discovery works; **execution fails** for coroutine-only tools (B-04) | repro below |
-| MCP server, MCP resources | Not implemented | `docs/agent-network.md`, `certification-map.md` |
+| MCP server, MCP resources | Not implemented | `docs/agent-network.md` |
 | Agent Service Contract (`/health`, `/capabilities`, `/invoke`) | Implemented and tested | `tests/test_api_service_contract.py` |
 | Peer-agent tools | Discovery works; **arguments are lost** (B-03) | repro below |
 | `/.well-known/agent.json` | Serves the home-grown manifest; **not an A2A AgentCard** | A2A ≥0.3 uses `/.well-known/agent-card.json` |
@@ -108,8 +111,9 @@ and it logs phone numbers (B-09).
 - `checkpointing.py` says "SQLite is an opt-in extra"; no such extra is
   declared.
 - ASCII graph diagrams in `README.md`, `docs/agent-template.md` and the
-  `tool_loop` docstring omit `begin_run`, the self-loop or `escalate`. The
-  generated `docs/architecture/agent-graphs.md` supersedes them.
+  `tool_loop` docstring (now `infrastructure/graph/builder.py`) omitted
+  `begin_run`, the self-loop or `escalate`. The generated
+  `docs/architecture/agent-graphs.md` supersedes them.
 
 ## 6. What this change adds (T1, T2)
 

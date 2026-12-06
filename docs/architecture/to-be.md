@@ -27,7 +27,7 @@ flowchart TB
     prof["ProfileLoader<br/>versioned YAML → AgentConfig<br/>validated before activation"]
     agent["Agent.invoke → CapabilityRegistry<br/>(existing)"]
     gate["PolicyEngine + SafetyValve<br/>(existing, made mandatory for<br/>non-interactive modes)"]
-    graph["Compiled graph (existing)"]
+    agentgraph["Compiled graph (existing)"]
     repo[("TaskRepository<br/>tasks · executions · history<br/>SQLite → Postgres")]
     events["ExecutionEvent sink (existing)"]
 
@@ -37,13 +37,13 @@ flowchart TB
     deleg --> inv
     prof --> agent
     inv -->|dedupe by key| repo
-    inv --> agent --> gate --> graph
-    graph --> events
+    inv --> agent --> gate --> agentgraph
+    agentgraph --> events
     inv -->|execution record| repo
 
     classDef ok fill:#e1f3e8,stroke:#1f8a4c,color:#1d2330
     classDef todo fill:#fbefd9,stroke:#b26b00,color:#1d2330
-    class agent,gate,graph,events,inter ok
+    class agent,gate,agentgraph,events,inter ok
     class sched,evt,deleg,inv,prof,repo todo
 ```
 
@@ -61,7 +61,7 @@ Key properties (ADR-0013):
 
 ```mermaid
 flowchart LR
-    graph["graph.stream(debug, values)<br/>(LangGraph native)"] --> rec["RecordingGraphRunner<br/>(existing)"]
+    agentgraph["graph.stream(debug, values)<br/>(LangGraph native)"] --> rec["RecordingGraphRunner<br/>(existing)"]
     rec --> ev["ExecutionEvent v2<br/>domain/execution (existing)"]
     ev --> bus["Bounded queue + worker<br/>drop count on final event"]
     bus --> jsonl[("JSONL run store<br/>(existing)")]
@@ -76,7 +76,7 @@ flowchart LR
     classDef ok fill:#e1f3e8,stroke:#1f8a4c,color:#1d2330
     classDef todo fill:#fbefd9,stroke:#b26b00,color:#1d2330
     classDef ext fill:#eef0f4,stroke:#98a2b3,stroke-dasharray:4 3,color:#1d2330
-    class graph,rec,ev,jsonl,insp ok
+    class agentgraph,rec,ev,jsonl,insp ok
     class bus,otel,prov,fb todo
     class otlp,lf ext
 ```
@@ -111,7 +111,7 @@ flowchart TB
     end
 
     agentB["Agent container B<br/>(discovers A via card, invokes a skill)"]
-    llmgw["ai-gateway / LiteLLM<br/>(model routing, cost)"]
+    llmgw["LLM gateway / LiteLLM<br/>(model routing, cost)"]
     pg[("Postgres (optional)<br/>checkpoints · store · tasks")]
     otelc["OTel collector (optional)"]
 

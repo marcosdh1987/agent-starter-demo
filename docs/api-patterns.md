@@ -12,7 +12,7 @@ Current endpoints:
 Properties:
 - Natural language input
 - Open-ended output
-- Reflection and tool loops
+- A tool loop behind each request
 
 These take a sentence, which is right for a person and wrong for a calling
 program. See Pattern F for the endpoints a program uses.
@@ -113,7 +113,7 @@ POST /v1/extract
 ```
 
 `ExtractionService` owns the retry loop, so the endpoint stays a translation
-layer. Two response details carry the exam's lesson:
+layer. Two response details carry the point of the pattern:
 
 - **`issues` is populated even on success-shaped responses.** A schema-valid
   extraction can still be arithmetically wrong; hiding that behind a 200 with a

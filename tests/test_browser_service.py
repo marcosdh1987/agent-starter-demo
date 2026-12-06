@@ -5,14 +5,14 @@ from __future__ import annotations
 
 import pytest
 
-from langchain_agent.application.browser_service import (
+from agent_starter_demo.application.browser_service import (
     BrowserObservationService,
     NavigationRefused,
     PageNotReady,
     PageStatusError,
     RenderedPage,
 )
-from langchain_agent.domain.browser.access import OriginPolicy
+from agent_starter_demo.domain.browser.access import OriginPolicy
 
 POLICY = OriginPolicy.from_entries(["https://example.com"])
 

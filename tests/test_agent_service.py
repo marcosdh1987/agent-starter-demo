@@ -16,7 +16,7 @@ from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-from langchain_agent.application.agent_service import AgentRunResult, AgentService
+from agent_starter_demo.application.agent_service import AgentRunResult, AgentService
 
 
 class FakeGraph:

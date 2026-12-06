@@ -1,11 +1,11 @@
 """The read-only browser tool, its toolkit, and the tool inside a real agent.
 
-The last class is the one that matters most. ``bot-notion-v1`` replaced the
-graph's tool node because sync Playwright broke on LangGraph's executor
-threads. Here the graph keeps its stock tool node, and the test proves the
-browser is still only ever touched by the thread that owns it, through the
-real composition root (``Agent``), with a model that asks for two pages in one
-turn.
+The last class is the one that matters most. A production browser agent built
+from this template replaced the graph's tool node because sync Playwright broke
+on LangGraph's executor threads. Here the graph keeps its stock tool node, and
+the test proves the browser is still only ever touched by the thread that owns
+it, through the real composition root (``Agent``), with a model that asks for
+two pages in one turn.
 """
 
 from __future__ import annotations
@@ -17,14 +17,14 @@ from contextlib import contextmanager
 import pytest
 from langchain_core.messages import AIMessage, ToolMessage
 
-from langchain_agent.agent import Agent
-from langchain_agent.application.browser_service import RenderedPage
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.browser.access import InvalidOriginError
-from langchain_agent.domain.browser.observation import FENCE_TAG
-from langchain_agent.infrastructure.browser.settings import BrowserSettings
-from langchain_agent.infrastructure.browser.worker import BrowserWorker
-from langchain_agent.infrastructure.tools.browser import (
+from agent_starter_demo.agent import Agent
+from agent_starter_demo.application.browser_service import RenderedPage
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.browser.access import InvalidOriginError
+from agent_starter_demo.domain.browser.observation import FENCE_TAG
+from agent_starter_demo.infrastructure.browser.settings import BrowserSettings
+from agent_starter_demo.infrastructure.browser.worker import BrowserWorker
+from agent_starter_demo.infrastructure.tools.browser import (
     BROWSER_TOOL_NAMES,
     READ_WEB_PAGE,
     READ_WEB_PAGE_DESCRIPTOR,
@@ -232,7 +232,7 @@ class TestToolkit:
             )
 
     def test_strict_mode_reaches_the_browser_worker(self, monkeypatch):
-        from langchain_agent.infrastructure.browser import playwright_driver
+        from agent_starter_demo.infrastructure.browser import playwright_driver
 
         seen = []
         real = playwright_driver.build_browser_worker

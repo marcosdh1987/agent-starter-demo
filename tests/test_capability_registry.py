@@ -7,20 +7,20 @@ let every one of them pass vacuously.
 
 import pytest
 
-from langchain_agent.application.agent_service import AgentRunResult
-from langchain_agent.application.capability_service import (
+from agent_starter_demo.application.agent_service import AgentRunResult
+from agent_starter_demo.application.capability_service import (
     ANSWER_QUESTION,
     CapabilityRegistry,
     build_default_registry,
     envelope_from_error,
 )
-from langchain_agent.domain.service_contract import (
+from agent_starter_demo.domain.service_contract import (
     CapabilityArgumentError,
     CapabilityRequest,
     CapabilitySpec,
     UnknownCapabilityError,
 )
-from langchain_agent.domain.tools.errors import (
+from agent_starter_demo.domain.tools.errors import (
     ErrorCategory,
     ResultStatus,
     ToolResultEnvelope,

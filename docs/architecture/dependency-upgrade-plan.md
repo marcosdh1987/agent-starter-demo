@@ -69,6 +69,10 @@ kind of change that cannot be attributed when something breaks.
 
 ## U1 as applied
 
+Recorded on the template this repository was generated from, which compiled
+three graph shapes ("blueprints") at the time. This repository installs one of
+them, the tool loop, whose export has six nodes.
+
 - `uv.lock`: exactly the table above. `pyproject.toml`: floors raised to
   `langchain>=1.5.2` and `langgraph>=1.2.24`. No source change.
 - `make ci`: **1576 passed, 4 skipped**, coverage 96.76%.
@@ -88,8 +92,7 @@ kind of change that cannot be attributed when something breaks.
 ## The plan
 
 Four changes, in order. Each is one commit that touches `pyproject.toml` and
-`uv.lock` and, where stated, the minimum code. Run `make check` and the
-three-blueprint generation after each.
+`uv.lock` and, where stated, the minimum code. Run `make check` after each.
 
 ### U1. LangChain and LangGraph (lock only)
 
@@ -162,7 +165,7 @@ install shrink.
 ## Derived projects
 
 A derived project inherits none of this automatically: `pyproject.toml` and
-`uv.lock` are not governance paths and `make template-sync` does not touch
-them. Each step needs a migration note in `docs/updating-existing-projects.md`
-with the exact `uv lock --upgrade-package` command, so a project can take U1
-without taking U3.
+`uv.lock` are not governance paths, so the optional governance sync
+(`make template-sync`, `docs/template-sync.md`) does not touch them. Each step
+needs a migration note with the exact `uv lock --upgrade-package` command, so
+a project can take U1 without taking U3.

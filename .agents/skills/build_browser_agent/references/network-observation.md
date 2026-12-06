@@ -1,8 +1,8 @@
 # Observing the page's own HTTP and WebSocket traffic
 
-**Everything in this file is [guidance].** Neither `bot-notion-v1` nor the
-template reads network traffic: `bot-notion-v1` waited for rendered elements
-instead. The network controls the template does use, the request guard and
+**Everything in this file is [guidance].** Neither the template nor the
+production browser agent built from it reads network traffic: that agent
+waited for rendered elements instead. The network controls the template does use, the request guard and
 its opt-in strict mode, are covered in `security.md`. Verify each technique against your site before
 building on it.
 
@@ -15,7 +15,7 @@ changes less often than markup. It is still the site's private interface:
 - Do it only where you are authorized to automate the site, and only for the
   responses the page itself requests during normal use.
 - Do not call those endpoints directly with copied cookies or tokens. That is
-  credential extraction, which `bot-notion-v1` ruled out by policy.
+  credential extraction, which the production agent ruled out by policy.
 - Expect the format to change without notice, as markup does. Validate it
   with a schema and fail with a clear envelope when it no longer matches.
 

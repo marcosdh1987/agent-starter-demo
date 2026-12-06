@@ -7,9 +7,9 @@ recorder wrote with what actually happened. A handful use a fake graph that
 replays hand-written debug chunks, to reach branches (node errors, interrupts,
 odd payload shapes) a scripted model cannot provoke.
 
-Like ``tests/test_graph.py``, this file travels to projects ``make init``
-generates with a different graph shape. Tests that need a tool node skip on
-capability rather than assuming the shape this template ships.
+Like ``tests/test_graph.py``, this file does not assume the graph's shape.
+Tests that need a tool node skip on capability, read from the graph
+``build_graph`` actually compiles, so they stay honest if that shape changes.
 """
 
 from __future__ import annotations
@@ -27,36 +27,36 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
 
-from langchain_agent.application.agent_service import AgentService
-from langchain_agent.application.ports import GraphRunner
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.execution.events import (
+from agent_starter_demo.application.agent_service import AgentService
+from agent_starter_demo.application.ports import GraphRunner
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.execution.events import (
     EventStatus,
     EventType,
     ExecutionEvent,
     TokenUsage,
 )
-from langchain_agent.domain.execution.projection import summarize
-from langchain_agent.domain.execution.redaction import REDACTED, CaptureMode
-from langchain_agent.domain.execution.topology import END_NODE, GraphTopology
-from langchain_agent.domain.tools.errors import ErrorCategory, ToolResultEnvelope
-from langchain_agent.infrastructure.conversation import (
+from agent_starter_demo.domain.execution.projection import summarize
+from agent_starter_demo.domain.execution.redaction import REDACTED, CaptureMode
+from agent_starter_demo.domain.execution.topology import END_NODE, GraphTopology
+from agent_starter_demo.domain.tools.errors import ErrorCategory, ToolResultEnvelope
+from agent_starter_demo.infrastructure.conversation import (
     InMemoryConversationStore,
     LangGraphConversationStore,
 )
-from langchain_agent.infrastructure.graph.builder import build_graph
-from langchain_agent.infrastructure.inspector import (
+from agent_starter_demo.infrastructure.graph.builder import build_graph
+from agent_starter_demo.infrastructure.inspector import (
     JsonlRunStore,
     RecordingGraphRunner,
     build_recording_runner,
     configuration_fingerprint,
 )
-from langchain_agent.infrastructure.observability import NullTracer
+from agent_starter_demo.infrastructure.observability import NullTracer
 
 # Every module that may hold a `build_llm` binding for the installed shape.
 _LLM_BINDINGS = (
-    "langchain_agent.infrastructure.graph.nodes.build_llm",
-    "langchain_agent.infrastructure.graph.builder.build_llm",
+    "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+    "agent_starter_demo.infrastructure.graph.builder.build_llm",
 )
 
 
@@ -91,7 +91,7 @@ GRAPH_NODES = frozenset(build_graph(_config(), []).get_graph().nodes)
 
 requires_tools = pytest.mark.skipif(
     "tools" not in GRAPH_NODES,
-    reason="this graph shape has no tool node (the `minimal` blueprint)",
+    reason="this graph shape has no tool node",
 )
 
 
@@ -446,7 +446,7 @@ class TestWhatARunRecords:
     @requires_tools
     def test_a_policy_refusal_is_recorded_as_blocked_by_a_precondition(self):
         """The inspector must show *why* a tool did not run, not just that it failed."""
-        from langchain_agent.domain.policy.preconditions import (
+        from agent_starter_demo.domain.policy.preconditions import (
             PolicyEngine,
             Precondition,
         )
@@ -805,7 +805,7 @@ class TestStream:
             )
             chunks = list(service.stream("write an essay"))
 
-        # The marker's reason depends on the shape (minimal's `escalate` does
+        # The marker's reason depends on the shape (an `escalate` node need
         # not re-emit `stop_reason`); the recorded run must know it either way.
         assert "[incomplete answer" in chunks[-1]
         last = sink.events[-1]
@@ -1088,7 +1088,7 @@ class TestNativePayloads:
 
     def test_the_preview_of_a_long_thread_is_bounded_and_the_count_is_not(self):
         """The store must not grow with the length of the conversation."""
-        from langchain_agent.infrastructure.inspector.recorder import (
+        from agent_starter_demo.infrastructure.inspector.recorder import (
             THREAD_PREVIEW_MESSAGES,
         )
 
@@ -1269,7 +1269,7 @@ class TestNativePayloads:
         assert "input_prior_preview" not in started.attributes
 
     def test_the_preview_of_history_carried_in_the_input_is_bounded_too(self):
-        from langchain_agent.infrastructure.inspector.recorder import (
+        from agent_starter_demo.infrastructure.inspector.recorder import (
             THREAD_PREVIEW_MESSAGES,
         )
 
@@ -1308,9 +1308,9 @@ def test_callbacks_receive_the_run_id_as_a_uuid(tmp_path):
     from langchain_core.callbacks import BaseCallbackHandler
     from langchain_core.messages import AIMessage, HumanMessage
 
-    from langchain_agent.config import AgentConfig
-    from langchain_agent.infrastructure.graph.builder import build_graph
-    from langchain_agent.infrastructure.inspector import (
+    from agent_starter_demo.config import AgentConfig
+    from agent_starter_demo.infrastructure.graph.builder import build_graph
+    from agent_starter_demo.infrastructure.inspector import (
         JsonlRunStore,
         RecordingGraphRunner,
     )
@@ -1327,7 +1327,7 @@ def test_callbacks_receive_the_run_id_as_a_uuid(tmp_path):
 
     model = MagicMock()
     model.bind_tools.return_value = model
-    from langchain_agent.domain.prompts.defaults import REFLECTION_SYSTEM_PROMPT
+    from agent_starter_demo.domain.prompts.defaults import REFLECTION_SYSTEM_PROMPT
 
     model.invoke.side_effect = lambda messages, *a, **k: AIMessage(
         "DONE" if messages[0].content == REFLECTION_SYSTEM_PROMPT else "Paris.",
@@ -1335,8 +1335,8 @@ def test_callbacks_receive_the_run_id_as_a_uuid(tmp_path):
     )
     with ExitStack() as stack:
         for target in (
-            "langchain_agent.infrastructure.graph.nodes.build_llm",
-            "langchain_agent.infrastructure.graph.builder.build_llm",
+            "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+            "agent_starter_demo.infrastructure.graph.builder.build_llm",
         ):
             try:
                 stack.enter_context(patch(target, return_value=model))
@@ -1361,7 +1361,7 @@ def test_a_run_id_is_normalised_to_a_uuid():
     """UUID objects pass through, UUID strings parse, anything else is replaced."""
     from uuid import UUID
 
-    from langchain_agent.infrastructure.inspector.recorder import _as_uuid
+    from agent_starter_demo.infrastructure.inspector.recorder import _as_uuid
 
     given = UUID("a6c05052-8dd3-441b-8c01-34c275a0f600")
     assert _as_uuid(given) is given
@@ -1388,7 +1388,7 @@ class TestRecorderNeverBreaksARun:
         assert started.input_preview == "hi"
 
     def test_a_failing_recording_step_is_counted_not_raised(self, monkeypatch):
-        from langchain_agent.infrastructure.inspector import recorder as module
+        from agent_starter_demo.infrastructure.inspector import recorder as module
 
         def explode(self, chunk):
             raise RuntimeError("recorder bug")
@@ -1405,7 +1405,7 @@ class TestRecorderNeverBreaksARun:
         assert final.attributes["events_dropped"] > 0
 
     def test_an_unreadable_topology_does_not_stop_construction(self, monkeypatch):
-        from langchain_agent.infrastructure.inspector import recorder as module
+        from agent_starter_demo.infrastructure.inspector import recorder as module
 
         def broken(graph):
             raise RuntimeError("no drawable graph")
@@ -1469,7 +1469,7 @@ class TestRecorderNeverBreaksARun:
 
 
 def module_recorder(sink: ListSink):
-    from langchain_agent.infrastructure.inspector.recorder import _RunRecorder
+    from agent_starter_demo.infrastructure.inspector.recorder import _RunRecorder
 
     return _RunRecorder(
         sink,

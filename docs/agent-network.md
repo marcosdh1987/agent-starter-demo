@@ -139,14 +139,14 @@ every historical Langfuse trace.
 ## Adding a capability
 
 The seam is one function — `build_capability_registry` in
-[`src/langchain_agent/agent.py`](../src/langchain_agent/agent.py). No plugin
+[`src/agent_starter_demo/agent.py`](../src/agent_starter_demo/agent.py). No plugin
 loader, no entry-point scan: this is a template you clone, so the honest
 extension point is a marked function.
 
 ```python
 # In your derived agent, e.g. src/trello_agent/capabilities.py
-from langchain_agent.application.capability_service import CapabilityRegistry
-from langchain_agent.domain.tools.errors import ToolResultEnvelope
+from agent_starter_demo.application.capability_service import CapabilityRegistry
+from agent_starter_demo.domain.tools.errors import ToolResultEnvelope
 
 
 def register_trello_capabilities(registry: CapabilityRegistry, client) -> None:
@@ -182,7 +182,7 @@ and `ConnectionError` become retryable `transient`, `PermissionError` becomes
 becomes `business`. Return an envelope yourself when you know better.
 
 Every agent starts with one capability, `answer_question`, which wraps the
-reflection loop. That is what makes a freshly cloned template a working service
+agent's tool loop. That is what makes a fresh clone a working service
 before you have written anything. Delete it from `build_capability_registry` if
 free-form questions are not part of what your agent offers.
 
@@ -201,8 +201,8 @@ MCP ────────────┘
 As a package:
 
 ```python
-from langchain_agent import Agent
-from langchain_agent.domain.service_contract import CapabilityRequest
+from agent_starter_demo import Agent
+from agent_starter_demo.domain.service_contract import CapabilityRequest
 
 agent = Agent()
 print(agent.manifest().capability_names())
@@ -282,7 +282,7 @@ uv run python examples/agent_network.py http://localhost:8011 \
 ```
 
 ```python
-from langchain_agent.infrastructure.tools.remote_agent import RemoteAgentClient
+from agent_starter_demo.infrastructure.tools.remote_agent import RemoteAgentClient
 
 peer = RemoteAgentClient("http://trello-agent:8008")
 peer.manifest()                                    # what it offers
@@ -326,8 +326,8 @@ rename. An MCP server is a fourth adapter over the same two methods:
 ```python
 from mcp.server import Server                    # not a dependency of this repo
 
-from langchain_agent import Agent
-from langchain_agent.domain.service_contract import CapabilityRequest
+from agent_starter_demo import Agent
+from agent_starter_demo.domain.service_contract import CapabilityRequest
 
 agent = Agent()
 server = Server(agent.manifest().name)

@@ -210,11 +210,11 @@ In LM Studio's Developer tab, enable **Serve on Local Network**, then point the 
 at that host:
 
 ```bash
-LMSTUDIO_BASE_URL=http://192.168.0.223:1234/v1
+LMSTUDIO_BASE_URL=http://192.168.1.50:1234/v1
 make lmstudio-doctor        # lists the ids that host is serving
 ```
 
-A bare `http://192.168.0.223:1234` also works — `AgentConfig` appends the `/v1`.
+A bare `http://192.168.1.50:1234` also works — `AgentConfig` appends the `/v1`.
 `make lmstudio-doctor` is the fastest way to fill in `MODEL_NAME`, which
 `MODEL_PROVIDER=lmstudio` requires: see `docs/local-model-runtime-config.md`.
 

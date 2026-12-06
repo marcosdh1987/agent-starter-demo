@@ -22,14 +22,11 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-PACKAGE = "langchain_agent"
+PACKAGE = "agent_starter_demo"
 PACKAGE_ROOT = Path(__file__).resolve().parents[1] / "src" / PACKAGE
 
 # Repository tooling, not product code: the harness engine is excluded from the
 # wheel and from coverage, and it is excluded from the layering rules too.
-# Harness tooling, not product code: excluded from the wheel and from these
-# layer rules. (The exam study material used to be listed here too; it now
-# lives in top-level `learning/`, outside `src/` entirely.)
 NON_PRODUCT = frozenset({"skills_sync"})
 
 # Modules still sitting at their pre-migration flat paths. Empty: the migration
@@ -38,7 +35,7 @@ NON_PRODUCT = frozenset({"skills_sync"})
 # that is actively in progress.
 DEPRECATED_SHIMS: frozenset[str] = frozenset()
 
-# Layer -> the first path segment of `langchain_agent.*` it is allowed to import.
+# Layer -> the first path segment of `agent_starter_demo.*` it is allowed to import.
 # "" is the package root: __init__.py, agent.py (the composition root) and
 # config.py (the shared kernel).
 ALLOWED_INTERNAL: dict[str, frozenset[str]] = {

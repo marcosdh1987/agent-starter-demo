@@ -16,7 +16,7 @@
 # All three services run the SAME image. They differ only by environment, which
 # is the point of the template -- a derived agent is a deployment, not a fork.
 # A real derived agent additionally registers its own capabilities in
-# `build_capability_registry` (src/langchain_agent/agent.py); these three all
+# `build_capability_registry` (src/agent_starter_demo/agent.py); these three all
 # offer the default `answer_question` until you do.
 
 name: agent-network

@@ -18,15 +18,15 @@ from unittest.mock import patch
 import pytest
 from pydantic import ValidationError
 
-from langchain_agent.application.browser_service import (
+from agent_starter_demo.application.browser_service import (
     NavigationRefused,
     PageNotReady,
     PageStatusError,
 )
-from langchain_agent.domain.browser.access import OriginPolicy
-from langchain_agent.domain.browser.network import NetworkPolicy
-from langchain_agent.domain.tools.errors import ErrorCategory
-from langchain_agent.infrastructure.browser.errors import (
+from agent_starter_demo.domain.browser.access import OriginPolicy
+from agent_starter_demo.domain.browser.network import NetworkPolicy
+from agent_starter_demo.domain.tools.errors import ErrorCategory
+from agent_starter_demo.infrastructure.browser.errors import (
     browser_failure,
     first_line,
     is_browser_gone,
@@ -34,12 +34,12 @@ from langchain_agent.infrastructure.browser.errors import (
     is_playwright_timeout,
     status_category,
 )
-from langchain_agent.infrastructure.browser.login import (
+from agent_starter_demo.infrastructure.browser.login import (
     LoginSetupError,
     check_login_setup,
     wait_for_manual_login,
 )
-from langchain_agent.infrastructure.browser.playwright_driver import (
+from agent_starter_demo.infrastructure.browser.playwright_driver import (
     BlockedNavigation,
     BrowserSession,
     PlaywrightPageSource,
@@ -49,13 +49,13 @@ from langchain_agent.infrastructure.browser.playwright_driver import (
     refuse_web_socket,
     render_page,
 )
-from langchain_agent.infrastructure.browser.profile import (
+from agent_starter_demo.infrastructure.browser.profile import (
     UnsafeProfileDirError,
     ensure_profile_dir,
     resolve_profile_dir,
 )
-from langchain_agent.infrastructure.browser.settings import BrowserSettings
-from langchain_agent.infrastructure.browser.worker import (
+from agent_starter_demo.infrastructure.browser.settings import BrowserSettings
+from agent_starter_demo.infrastructure.browser.worker import (
     BrowserCallTimeout,
     BrowserClosed,
     BrowserUnavailable,
@@ -940,14 +940,14 @@ class TestLogin:
 
 class TestLoginCommand:
     def test_a_missing_profile_exits_before_any_browser(self, monkeypatch, capsys):
-        from langchain_agent.interface.cli import browser_login
+        from agent_starter_demo.interface.cli import browser_login
 
         monkeypatch.setenv("BROWSER_ALLOWED_ORIGINS", "https://app.example.com")
         monkeypatch.delenv("BROWSER_PROFILE_DIR", raising=False)
         monkeypatch.chdir(Path(__file__).parent)
 
         with patch(
-            "langchain_agent.infrastructure.browser.playwright_driver.open_browser"
+            "agent_starter_demo.infrastructure.browser.playwright_driver.open_browser"
         ) as opened:
             code = browser_login.main(
                 ["--url", "https://app.example.com/", "--ready", "nav"]
@@ -961,7 +961,7 @@ class TestLoginCommand:
     def test_the_command_opens_a_visible_unguarded_browser(
         self, monkeypatch, tmp_path, appears, code
     ):
-        from langchain_agent.interface.cli import browser_login
+        from agent_starter_demo.interface.cli import browser_login
 
         monkeypatch.setenv("BROWSER_ALLOWED_ORIGINS", "https://app.example.com")
         monkeypatch.setenv("BROWSER_PROFILE_DIR", str(tmp_path / "profile"))
@@ -974,7 +974,7 @@ class TestLoginCommand:
 
         with (
             patch(
-                "langchain_agent.infrastructure.browser.playwright_driver.open_browser",
+                "agent_starter_demo.infrastructure.browser.playwright_driver.open_browser",
                 fake_open,
             ),
             patch.object(browser_login, "wait_for_manual_login", return_value=appears),

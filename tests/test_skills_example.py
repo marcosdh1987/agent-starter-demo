@@ -1,7 +1,7 @@
 """The runtime-skills demo and its evaluation harness are real code.
 
-Like the inspector demo, these travel to projects ``make init`` generates. The
-skill graph is its own builder, so they hold whichever shape is installed.
+Like the inspector demo, these do not depend on the default graph's shape. The
+skill graph is its own builder, so they hold whatever ``build_graph`` compiles.
 """
 
 from __future__ import annotations
@@ -21,9 +21,9 @@ from skills_agent import (
     scripted_model,
 )
 
-from langchain_agent.domain.execution.events import EventStatus, EventType
-from langchain_agent.domain.execution.projection import summarize
-from langchain_agent.infrastructure.inspector import JsonlRunStore
+from agent_starter_demo.domain.execution.events import EventStatus, EventType
+from agent_starter_demo.domain.execution.projection import summarize
+from agent_starter_demo.infrastructure.inspector import JsonlRunStore
 
 
 def _runs(directory):
@@ -120,8 +120,8 @@ def test_skill_and_tool_names_stay_readable_when_content_capture_is_off():
     """`capture=none` drops content. Which skill ran is not content."""
     from langchain_core.messages import HumanMessage
 
-    from langchain_agent.domain.execution.redaction import CaptureMode
-    from langchain_agent.infrastructure.inspector import RecordingGraphRunner
+    from agent_starter_demo.domain.execution.redaction import CaptureMode
+    from agent_starter_demo.infrastructure.inspector import RecordingGraphRunner
 
     sink = skills_eval.MemorySink()
     agent = build_skill_agent(demo_config(), model=scripted_model())

@@ -109,53 +109,25 @@ Before finalizing generated work:
 
 ## Release Discipline
 
-Releases of this template are guarded and traceable. The tooling
-(`scripts/harness_release.py`, `make/harness.mk`) is read-only by default; git
-mutation happens ONLY inside two guarded commands — `make release-pr` and
-`make publish-release` — each of which requires its full guard set (including the
-release preflight) to pass and then an explicit interactive confirmation. Full
-policy: `docs/harness-release-lifecycle.md`.
+This repository ships no release automation: a release is a version in
+`pyproject.toml`, a commit on the default branch, and a tag a maintainer
+creates by hand. The rules that keep that traceable:
 
-**The tag is the last step, never the first.** The mandatory order is:
-
-1. `make new-version` — derives the version from the classified changes since the
-   latest tag and reconciles `pyproject.toml` + `CHANGELOG.md`. Never invent the
-   number. Curate the scaffolded CHANGELOG bullets by hand.
-2. `make release-pr` — commits exactly the bump files, pushes, and opens the
-   release PR (after confirmation). Merge it to `main`.
-3. `make publish-release` — on `main`: green preflight, confirmation, then tag,
-   push, GitHub Release, and manifest. The tag is created only after everything
-   else has passed.
-
-Rules an agent MUST follow:
-
-- Never create or push a tag outside `make publish-release` while its preflight is
-  red. `make harness-release` remains the manual fallback: it **prints** the
-  publish commands — printing is not executing.
-- The confirmation prompt is the human gate. An agent must never answer it, pass
-  `YES=1`, or pipe input into it on its own; the operator confirms.
-- A published tag is immutable. Never `git tag -f`, never `git push --force` a tag,
-  never delete a tag that already has a GitHub Release or a downstream consumer.
-- Never edit `pyproject.toml` or `CHANGELOG.md` to match a tag that already exists.
-  That inverts the source of truth: the files define the version, the tag records it.
-- Preflight failures are preconditions, not obstacles to bypass. Do not reach for
-  `SKIP_GATES=1` to make a red preflight green; it skips `make check` only, and the
-  precondition problems remain.
-- `pyproject.toml` and `uv.lock` are platform paths. When the platform delta since
-  the base tag is **exactly** that pair, the preflight auto-allows it (that pair is
-  the version bump itself). Any other platform path still fails the preflight and
-  needs its own reviewed PR with a migration note — `ALLOW_PLATFORM=1` exists for
-  that reviewed case only, never to silence the check.
-
-Recovering from a tag created too early — a tag whose commit does not carry the
-matching `pyproject.toml` version — depends on whether it was published:
-
-- **No GitHub Release, no downstream consumer**: the tag is untracked noise. Delete
-  it locally and on the remote (`git tag -d vX.Y.Z` and
-  `git push origin :refs/tags/vX.Y.Z`), then restart the order above. Deleting a
-  remote tag is outward-facing: confirm with the maintainer before running it.
-- **Already published or consumed**: leave it. Reconcile the files to the next
-  version and release that instead.
+- **The tag is the last step, never the first.** Bump the version in
+  `pyproject.toml`, get that change reviewed and merged with a green
+  `make ci`, and only then tag the merged commit.
+- **A human creates the tag.** An agent must never create, move or push a tag,
+  or publish a release, on its own; it prepares the change and stops.
+- **A published tag is immutable.** Never `git tag -f`, never
+  `git push --force` a tag, never delete a tag that already has a release or a
+  consumer. If a tag was created too early and nothing consumes it yet, deleting
+  it is outward-facing: confirm with the maintainer first. Otherwise leave it
+  and release the next version.
+- **The files define the version; the tag records it.** Never edit
+  `pyproject.toml` to match a tag that already exists.
+- `pyproject.toml` and `uv.lock` are platform paths
+  (`adapters/registry.toml`): a dependency change travels in its own reviewed
+  pull request, never inside an optional governance sync.
 
 ## Branch Finishing
 

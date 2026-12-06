@@ -1,7 +1,7 @@
 """Pure contract for the development-telemetry plane. stdlib + pydantic only.
 
-This is the wire contract the emitter sends and the central Engineering
-Delivery Observatory (``ai-gateway``) receives. Nothing here stores, folds or
+This is the wire contract the emitter sends and a central Engineering
+Delivery Observatory collector (not part of this repository) receives. Nothing here stores, folds or
 projects anything: that is the backend's job.
 """
 

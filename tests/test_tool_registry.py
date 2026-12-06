@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import pytest
 
-from langchain_agent.application.tool_registry import StaticToolProvider, ToolRegistry
+from agent_starter_demo.application.tool_registry import (
+    StaticToolProvider,
+    ToolRegistry,
+)
 
 
 @pytest.fixture

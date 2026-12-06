@@ -2,19 +2,19 @@
 
 import pytest
 
-from langchain_agent.domain.orchestration.agents import (
+from agent_starter_demo.domain.orchestration.agents import (
     AgentDefinition,
     SubagentTask,
     build_isolated_prompt,
     plan_parallel_batch,
     validate_task_is_self_contained,
 )
-from langchain_agent.domain.orchestration.failure import (
+from agent_starter_demo.domain.orchestration.failure import (
     SubagentFailure,
     partition_failures,
     should_recover_locally,
 )
-from langchain_agent.domain.tools.errors import ErrorCategory
+from agent_starter_demo.domain.tools.errors import ErrorCategory
 
 
 def test_an_agent_definition_needs_a_description_to_be_selectable():

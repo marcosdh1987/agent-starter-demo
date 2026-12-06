@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from langchain_agent.domain.reflection import (
+from agent_starter_demo.domain.reflection import (
     ReflectionVerdict,
     build_feedback,
     parse_verdict,

@@ -11,8 +11,8 @@ from typing import Any
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
-from langchain_agent.application.agent_service import AgentService
-from langchain_agent.application.ports import ConversationStore
+from agent_starter_demo.application.agent_service import AgentService
+from agent_starter_demo.application.ports import ConversationStore
 
 
 class FakeGraph:

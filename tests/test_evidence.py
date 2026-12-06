@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from langchain_agent.domain.evidence.confidence import (
+from agent_starter_demo.domain.evidence.confidence import (
     ConfidenceThresholds,
     FieldConfidence,
     ReviewRoute,
@@ -13,13 +13,13 @@ from langchain_agent.domain.evidence.confidence import (
     route_fields,
     stratified_sample,
 )
-from langchain_agent.domain.evidence.coverage import (
+from agent_starter_demo.domain.evidence.coverage import (
     Coverage,
     SectionCoverage,
     aggregate_coverage,
     gaps,
 )
-from langchain_agent.domain.evidence.provenance import (
+from agent_starter_demo.domain.evidence.provenance import (
     AttributedFact,
     AttributedValue,
     Claim,

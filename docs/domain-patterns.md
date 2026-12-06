@@ -12,12 +12,13 @@ Typical scenarios:
 - Tool-assisted answers where the next step is not known upfront
 
 Current implementation in this template:
-- `src/langchain_agent/infrastructure/graph/`
-- `src/langchain_agent/agent.py`
-- `src/langchain_agent/infrastructure/tools/`
+- `src/agent_starter_demo/infrastructure/graph/`
+- `src/agent_starter_demo/agent.py`
+- `src/agent_starter_demo/infrastructure/tools/`
 
 Characteristics:
-- Iterative loops (`llm_call`, `tools`, `reflect`)
+- An iterative loop (`llm_call` → `tools` → `llm_call`), ended by the
+  provider's stop reason; an optional critic (`reflect`) exists but is not wired
 - Non-deterministic natural language outputs
 - Great UX for open-ended questions
 
@@ -31,10 +32,10 @@ Typical scenarios:
 - Approval flows and state transitions
 
 Starter implementation in this template:
-- `src/langchain_agent/domain/workflows/state.py`
-- `src/langchain_agent/domain/workflows/actions.py`
-- `src/langchain_agent/domain/workflows/validators.py`
-- `src/langchain_agent/domain/workflows/audit.py`
+- `src/agent_starter_demo/domain/workflows/state.py`
+- `src/agent_starter_demo/domain/workflows/actions.py`
+- `src/agent_starter_demo/domain/workflows/validators.py`
+- `src/agent_starter_demo/domain/workflows/audit.py`
 
 Characteristics:
 - Explicit state machine transitions
@@ -55,11 +56,11 @@ regardless of what the model decided.
 
 The rule therefore splits across two layers, and the split is the point:
 
-- The **decision** is pure and lives in `src/langchain_agent/domain/policy/`. It is
+- The **decision** is pure and lives in `src/agent_starter_demo/domain/policy/`. It is
   a function of the tool name, its arguments, and the facts established so far. No
   model, no network, no framework — so the guarantee is testable directly.
 - The **enforcement** needs to intercept a real tool call, so it lives in
-  `src/langchain_agent/infrastructure/graph/hooks.py` and imports LangGraph.
+  `src/agent_starter_demo/infrastructure/graph/hooks.py` and imports LangGraph.
 
 The test that proves it is not "the policy returns DENY" but "the tool function was
 never called". That is what separates enforcement from advice.
@@ -70,8 +71,8 @@ The policy is off by default — a template cannot ship business rules — but i
 one argument away:
 
 ```python
-from langchain_agent.agent import Agent
-from langchain_agent.domain.policy.preconditions import PolicyEngine, Precondition
+from agent_starter_demo.agent import Agent
+from agent_starter_demo.domain.policy.preconditions import PolicyEngine, Precondition
 
 policy = PolicyEngine(
     preconditions=(

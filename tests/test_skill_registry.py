@@ -4,28 +4,28 @@ from __future__ import annotations
 
 import pytest
 
-from langchain_agent.application.agent_service import AgentRunResult
-from langchain_agent.application.capability_service import CapabilityRegistry
-from langchain_agent.application.skill_registry import (
+from agent_starter_demo.application.agent_service import AgentRunResult
+from agent_starter_demo.application.capability_service import CapabilityRegistry
+from agent_starter_demo.application.skill_registry import (
     SkillActivationError,
     SkillRegistry,
     UnknownSkillError,
 )
-from langchain_agent.application.skill_service import (
+from agent_starter_demo.application.skill_service import (
     register_skill_capabilities,
     skill_requests,
 )
-from langchain_agent.domain.service_contract import (
+from agent_starter_demo.domain.service_contract import (
     CapabilityArgumentError,
     CapabilityRequest,
 )
-from langchain_agent.domain.skills import (
+from agent_starter_demo.domain.skills import (
     ActivationSource,
     SkillGrants,
     SkillResource,
     SkillSpec,
 )
-from langchain_agent.domain.tools.errors import ErrorCategory, ResultStatus
+from agent_starter_demo.domain.tools.errors import ErrorCategory, ResultStatus
 
 LOOKUP = SkillSpec(
     name="lookup",

@@ -16,11 +16,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.infrastructure.tools import dynamic
-from langchain_agent.infrastructure.tools.providers import get_default_tools
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.infrastructure.tools import dynamic
+from agent_starter_demo.infrastructure.tools.providers import get_default_tools
 
-MODULE = "langchain_agent.infrastructure.tools.dynamic"
+MODULE = "agent_starter_demo.infrastructure.tools.dynamic"
 
 
 class FakeTool:
@@ -194,7 +194,7 @@ def test_fail_fast_also_governs_a_failing_peer():
 
 def test_the_api_lifespan_binds_the_shared_process_tools():
     """The server's startup tools come from ``build_process_tools``, unchanged."""
-    from langchain_agent.interface.api import app as api_module
+    from agent_starter_demo.interface.api import app as api_module
 
     startup_tools = [FakeTool("shared")]
     loader = AsyncMock(return_value=startup_tools)
@@ -221,11 +221,11 @@ def test_the_api_lifespan_binds_the_shared_process_tools():
 
 def test_the_cli_hands_the_shared_loader_to_its_bootstrap():
     """The CLI's private loader copy is gone; it passes the shared one."""
-    from langchain_agent.interface.cli.main import load_tools
+    from agent_starter_demo.interface.cli.main import load_tools
 
     local = [FakeTool("wikipedia")]
     with patch(
-        "langchain_agent.interface.cli.main.bootstrap_tools_sync",
+        "agent_starter_demo.interface.cli.main.bootstrap_tools_sync",
         return_value=local,
     ) as bootstrap:
         assert load_tools(_config()) == local

@@ -1,10 +1,10 @@
 """The browser-owning thread: affinity, ordering, timeouts, restart, shutdown.
 
-``bot-notion-v1`` learned that call order is not the property to test: the
-stock tool node ran browser calls one at a time and still broke Playwright,
-because they ran on *different threads*. So the central assertion here is
-thread identity: whoever calls, the resource is only ever touched by the one
-thread that opened it.
+A production browser agent built from this template learned that call order is
+not the property to test: the stock tool node ran browser calls one at a time
+and still broke Playwright, because they ran on *different threads*. So the
+central assertion here is thread identity: whoever calls, the resource is only
+ever touched by the one thread that opened it.
 
 The resource is a fake that refuses to be used from any thread but its own,
 the same rule sync Playwright enforces.
@@ -20,7 +20,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from langchain_agent.infrastructure.browser.worker import (
+from agent_starter_demo.infrastructure.browser.worker import (
     BrowserCallTimeout,
     BrowserClosed,
     BrowserUnavailable,

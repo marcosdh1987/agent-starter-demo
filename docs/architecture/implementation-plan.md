@@ -17,10 +17,10 @@ A change is not mergeable if it breaks one of these. They are the same rules as
 | Guardrail | Check |
 |---|---|
 | A default agent needs no service and loads no opt-in dependency | `tests/test_default_footprint.py` |
-| All three blueprints generate a project that passes its own gate | `make init` for each `TYPE`, then `make ci`; `tests/test_init_blueprints.py` |
+| The installed graph keeps its topology unless the change says otherwise | `make graph-export CHECK=1`; `tests/test_graph_export.py` |
 | The Agent Service Contract keeps its shapes | `tests/test_api_service_contract.py` unchanged |
 | Existing `.env` files keep working | new settings default to today's behaviour; `tests/test_config.py` |
-| `Agent(...)` and `build_graph(...)` keep their signatures | `tests/test_agent.py`, `tests/test_init_blueprints.py` |
+| `Agent(...)` and `build_graph(...)` keep their signatures | `tests/test_agent.py`, `tests/test_graph.py` |
 | Layering holds | `tests/test_architecture_boundaries.py` |
 | New third-party dependencies are extras, never base | `pyproject.toml` review; `make footprint` |
 | Nothing domain-specific | review |
@@ -137,14 +137,14 @@ stand-in `TaskRunner` that already keeps this rule.
   shared state.
 - **`Agent(skills=...)`.** Decide from the live evaluation in
   `docs/runtime-skills.md` first; it widens the `build_graph` contract for
-  all three blueprints.
+  every graph builder.
 
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
 | A profile file becomes the only documented way to configure an agent | The four-step quick start in `usage-levels.md` uses `.env` only; P1's exit check is "no profile, no change" |
-| Extras fragment the install matrix | One CI job installs with no extras and runs the default-footprint test and the blueprint gate |
+| Extras fragment the install matrix | One CI job installs with no extras and runs the default-footprint test and the quality gate |
 | Auth defaults to off and someone exposes an agent | A1's startup warning on a non-loopback bind; B-09 stays open until A1 ships |
 | Scheduler and API in one process double-fire under several workers | S2 documents `--workers 1` for in-process mode and makes the separate runner the default |
 | Upgrades land together and a regression cannot be attributed | U1 to U4 are separate lock-only changes |

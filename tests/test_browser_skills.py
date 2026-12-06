@@ -1,6 +1,6 @@
 """Browser tools behind a runtime skill: disclosed on demand, gated in code.
 
-Kept only in a project created with both ``WITH=skills`` and ``WITH=browser``.
+Covers two opt-in features together, runtime skills and the browser tools.
 It proves the two features compose without either knowing about the other:
 the browser contributes a tool, the existing skill registry, disclosure and
 gate decide when the model may see and call it.
@@ -19,7 +19,7 @@ from browser_skills_agent import (
 )
 from langchain_core.messages import ToolMessage
 
-from langchain_agent.infrastructure.tools.browser import READ_WEB_PAGE
+from agent_starter_demo.infrastructure.tools.browser import READ_WEB_PAGE
 from tests.test_browser_example import SITE_DIR, StaticFileSource
 
 BASE = "http://127.0.0.1:8765"

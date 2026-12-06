@@ -13,12 +13,13 @@ to extend it.
   sdlc.md                     AI-assisted lifecycle with make gates        (L5)
   portability.md              Model tiers + self-hosted fallback (design)
   skills/                     Internal governed skills
+  skills-project/             Skills this repository owns (never replaced by a governance sync)
   skills-external/            Synced external/vendor skills
   agents/                     Governed, tool-agnostic agent definitions
 adapters/
   registry.toml               Declarative list of tools (the extension point)
   templates/*.j2              Jinja2 templates for adapter skill regions
-src/langchain_agent/skills_sync/   The projection engine (one place, tested)
+src/agent_starter_demo/skills_sync/   The projection engine (one place, tested)
 ```
 
 Generated, never hand-edited: `.claude/skills`, `.opencode/skills`, `.codex/skills`,
@@ -28,7 +29,7 @@ adapter file.
 
 ## The engine
 
-`src/langchain_agent/skills_sync` (run via `uv run python -m langchain_agent.skills_sync`):
+`src/agent_starter_demo/skills_sync` (run via `uv run python -m agent_starter_demo.skills_sync`):
 
 | Module | Responsibility |
 |---|---|

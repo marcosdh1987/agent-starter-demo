@@ -5,168 +5,70 @@
 
 ## Project
 
-- Reusable **LangChain / LangGraph agent template**, serving two audiences at
-  once. As a **base**: `make init NAME=x TYPE=y` produces a new project with one
-  package and one agent shape. As a **study lab**: five notebooks and a mapped
-  syllabus for the Claude Certified Architect — Foundations exam.
-- Ships a compiled agent graph whose loop terminates on the provider's
-  `stop_reason` (not on an iteration counter), a six-provider model layer
-  (anthropic / bedrock / google / lmstudio / ollama / openai), conversation
-  persistence via a LangGraph checkpointer, Langfuse prompt management and
-  tracing, Wikipedia and MCP tools, a FastAPI surface (including an
-  OpenAI-compatible `/v1/chat/completions` for Open WebUI) and a CLI.
-- Around that core sits a library of **opt-in** capabilities — policy,
-  evidence, context shaping, extraction, orchestration, batch, review. None is
-  reachable from `Agent()`. See `docs/building-your-agent.md` and
+- **agent-starter-demo**: a public reference implementation of a LangChain /
+  LangGraph agent, MIT licensed. One package (`agent_starter_demo`), one agent
+  shape (a tool loop without a critic; the reflection building blocks exist but
+  are not wired), and a library of opt-in capabilities around it. It is a
+  generic demonstration project; nothing domain-specific belongs here.
+- The default agent: a compiled graph whose loop terminates on the provider's
+  `stop_reason`, six model providers (anthropic / bedrock / google / lmstudio /
+  ollama / openai), conversation persistence via a LangGraph checkpointer, a
+  Wikipedia example tool, MCP and peer-agent tools by configuration, a FastAPI
+  surface (including OpenAI-compatible `/v1/*` routes) and a CLI.
+- Opt-in and never reachable from `Agent()`: policy, evidence, context shaping,
+  extraction, orchestration, batch, review, runtime skills, the local Agent
+  Inspector, browser automation. See `docs/building-your-agent.md` and
   `docs/usage-levels.md`.
-- Two deliberately separate execution patterns live side by side, and the split is
-  governance, not preference: the **LLM graph** (non-deterministic, model-driven)
-  and **deterministic workflows** (pure functions, no LLM, no network). See
+- Two execution patterns live side by side by governance, not preference: the
+  **LLM graph** and **deterministic workflows**. See
   `.github/domain-boundaries.md`.
 
 ## Active focus
 
-- **Browser automation, opt-in (2026-12-01, ADR-0017).** `make init ...
-  WITH=browser` keeps `domain/browser/`, `application/browser_service.py`,
-  `infrastructure/browser/` (the `BrowserWorker` owner thread and the
-  Playwright driver), `infrastructure/tools/browser.py` (one read-only tool,
-  `read_web_page`) and `interface/cli/browser_login.py`. Playwright is the
-  `browser` extra; `make browser-install`, `browser-demo`, `browser-smoke`
-  (live, local app, not CI), `browser-login`. `WITH=skills,browser` also keeps
-  a combined example (`COMBINED_FEATURE_PATHS` in `scripts/init_project.py`).
-  Default footprint unchanged. Docs: `docs/browser-automation.md`.
-- **Project-owned development skills (ADR-0018).** `.github/skills-project/`
-  survives `make template-sync`; `skills_sync` reads it as a third source.
-  First skill: `build_browser_agent`, the engineering knowledge from
-  `bot-notion-v1` with every claim labelled proven or guidance. It travels into
-  every generated project, browser or not.
-- **Core stabilisation (2026-11-30): backlog B-01 to B-06 fixed.** Thread-less
-  runs get a private, discarded thread and the store declares `persists_runs`
-  (ADR-0015); peer tools carry their arguments; coroutine-only (MCP) tools run
-  through `infrastructure/tools/sync_bridge.py`; `CHECKPOINTER=sqlite` works
-  (`sqlite` extra, `CHECKPOINTER_PATH`); API runs execute in the worker pool.
-  B-07 is done too: the lock is on `langchain` 1.5.2 / `langgraph` 1.2.24 and
-  `make studio` serves `langgraph-api` 0.19.1. `ipykernel` and `nbstripout`
-  are dev-only now. **Next:** B-08 (Langfuse v5 adapter), then B-24.
-- **An agent's own tools are listed in one function**: `build_local_tools(config)`
-  in `infrastructure/tools/providers.py`. The CLI, the API, Studio and a bare
-  `Agent()` all bind what it returns. `docs/adding-tools.md` is the verified
-  walkthrough (a generated project, a notes tool, gate green, run live). Both
-  derived agents (`bot-notion-v1`, `agent-tsj`) predate it and worked around
-  its absence; template tests must never assume the tool is Wikipedia.
-- **Progressive complexity is now a stated contract (ADR-0016).** Three usage
-  levels (simple, specialized, autonomous) in `docs/usage-levels.md`: profiles
-  of one package, never a `LEVEL` switch. The default path is guarded by
-  `tests/test_default_footprint.py` (no opt-in dependency loaded, no socket
-  opened) and measured by `make footprint` (`docs/architecture/footprint.md`).
-  Build order for profiles, auth, OTel and the scheduler:
-  `docs/architecture/implementation-plan.md`.
-- **Agent framework evolution, iteration 1 (2026-11-30): T0–T2 delivered.**
-  `docs/architecture/` holds the verified baseline, AS-IS/TO-BE Mermaid
-  diagrams (graphs generated by `make graph-export`, drift-tested), the T0–T8
-  roadmap, a prioritised backlog and the technology assessment. Studio works
-  again (`make studio`, ADR-0010). The local Agent Inspector is a PoC on
-  LangGraph's debug stream (`domain/execution/`, `infrastructure/inspector/`,
-  `interface/inspector/`, ADR-0011). T3 (OTel, ADR-0012) and T5 (scheduler,
-  ADR-0013) are designed, not built.
-- **Runtime skills PoC delivered (2026-11-30, ADR-0014), opt-in.** A
-  lightweight Agent Skills loader inside the existing StateGraph, not Deep
-  Agents: `domain/skills/`, `application/skill_registry.py`,
-  `infrastructure/skills/loader.py`, `infrastructure/graph/skills.py`
-  (`build_skill_graph`). Event contract is now schema v2. Guide:
-  `docs/runtime-skills.md`; demo `make skills-demo`, comparison
-  `make skills-eval`. The evaluation has four arms (traditional, eager,
-  explicit, progressive) and a catalogue-size knob (`DISTRACTORS=n`); live
-  results on local models are in `docs/runtime-skills.md`. Skills and
-  progressive disclosure stay optional; `Agent(skills=...)` is not wired.
-- Runtime skills (deployed agent, `examples/runtime_skills/`) are not the
-  development skills under `.github/skills/` that `skills_sync/` manages. Same
-  `SKILL.md` format, nothing shared. Never put a runtime skill where a coding
-  assistant loads skills from.
-- _No phase in flight._ The clean-architecture migration
-  (`docs/architecture-migration.md`) and the certification alignment
-  (`docs/superpowers/specs/2026-07-30-certification-alignment-design.md`, nine
-  phases) are both complete and green.
-- **Tool contract now enforced end to end (2026-08-22, ADR-0004).** The Domain 2
-  audit found the theory modelled in `domain/` and unenforced at runtime. Now:
-  `Agent.run` returns `AgentRunResult` carrying `escalated`/`stop_reason`; the
-  tool node wraps escaped exceptions in an envelope; `categorise_exception` is
-  the one exception→category mapper; `SafetyValve` runs (`MAX_TOOL_CALLS`,
-  `MAX_WALL_CLOCK_SECONDS`); `build_graph(policy=...)` installs
-  `GuardedToolNode`; `pause_turn` resumes; MCP loading is timed out and
-  allow-listed (`MCP_TOOL_ALLOWLIST`). Still opt-in by design: the policy and
-  `tool_choice` default to off.
-- Two exam objectives are deliberately unimplemented and recorded as such in
-  `docs/certification-map.md` → Known gaps: **D2.8** (MCP *resources*, distinct
-  from tools) and **D4.2** (few-shot prompts; the prompts are static).
+- **Public release preparation (2026-12-06).** Private project names,
+  infrastructure references and home-network addresses were removed; the
+  template-initialisation tooling (`make init`, blueprints) and three obsolete
+  development skills were dropped; the README was rewritten for an external
+  reader; `LICENSE` (MIT) and `THIRD_PARTY_NOTICES.md` were added.
+- _No feature work in flight._
 
 ## Constraints & decisions in force
 
-- This repository is a **downstream consumer** of the governance template
-  `ml-python-base`. Governance arrives via `make template-sync`; the version in
-  force is recorded in `.template-version`.
-- `.github/domain-boundaries.md` is deliberately excluded from `governance_paths`
-  in `adapters/registry.toml` — it carries this repo's LangChain-specific rules and
-  must survive every upstream sync. Put project-specific governance there, never in
-  `architecture.md` or `standards.md` (both are overwritten on sync).
-- `src/langchain_agent/config.py` is a shared kernel: any layer may import it, it
-  imports nothing from the package, and it must not be moved. It carries the
-  `LANFUSE_ENABLED` typo alias that existing `.env` files depend on.
-- The harness engine (`src/langchain_agent/skills_sync/`) is repository tooling:
-  excluded from the wheel, from coverage, and from the architecture boundary test.
-- **The template must stay usable as a base for building agents.** That is the
-  constraint behind three decisions: the exam material lives in top-level
-  `learning/` rather than under `src/`; `make init` deletes it; and every
-  capability beyond the four defaults is opt-in. Anything that makes a *new*
-  project carry study material is a regression, and
-  `tests/test_init_blueprints.py` guards it.
-- `make init` also takes `WITH=inspector,skills,browser` and by default keeps
-  none (`OPTIONAL_FEATURES` in `scripts/init_project.py`; `skills` implies
-  `inspector`; paths needing two features are in `COMBINED_FEATURE_PATHS`).
-  A feature's files may import only the features it requires
-  (`test_a_feature_imports_no_optional_feature_it_does_not_require`). No default module may import an optional one at module level;
-  `tests/test_init_blueprints.py` checks it and that every listed path exists.
-- `make init` takes `TYPE=reflection|tool_loop|minimal`. Blueprints live in
-  `blueprints/`, are copied into the package, and the directory is then deleted —
-  they are a menu, not a dependency.
-- The coverage floor is **88** (`pyproject.toml`). Raise it when the number moves
-  up; never lower it to make a build pass.
-
-- The **Engineering Delivery Observatory emitter** (`observability/`, outside
-  `src/`) measures how software is *delivered*, not the agent runtime — Langfuse
-  owns that plane. Since ADR-0009 (2026-09-11) this repository ships **only the
-  client**: the collector, PostgreSQL schema, projection and Metabase provisioning
-  moved out to `ai-gateway` (last in-tree version: commit `8884821`). Work units
-  are **derived from git branches** via `uuid5(repository:branch)`; that shared
-  derivation is the whole correlation strategy. `make work-start` is a fallback,
-  not the mechanism. The wire schema is **closed** (`schema_version = 4`, typed
-  `DevelopmentAttributes` / `AiAttributes`, `extra="forbid"`), has no identity
-  field, and `tests/observability/test_domain_contract.py` walks every model to
-  reject forbidden field names. `.observability/` is ephemeral local state only.
-- `make check` passes `--cov=src --cov=observability`; the CLI flag overrides
-  `[tool.coverage.run] source`, so both places need the second tree. Nothing in
-  `observability/` is omitted from coverage any more.
-- **Integration branches are measured, not excluded.** Trunk work carries a work
-  unit windowed per calendar day (`work_unit_source=trunk`, `activity_window`),
-  with commits, change size, verification and AI sessions all recorded. The
-  *only* special case is lifecycle: a window closes because the day ended
-  (`window_closed`), never by inferring a merge from ancestry. Trunk change size
-  comes from `git log --first-parent --no-merges --shortstat` so merged work is
-  not counted twice.
-- **Active engineering time is the backend's job.** The emitter sends `trigger`
-  on every snapshot, an `activity_observed` heartbeat at most every 5 min per
-  branch when nothing changed (`HEARTBEAT_SECONDS`), session and verification
-  brackets, and `in_progress_activity` counts for the dirty tree. Dirty *line*
-  counts are deliberately excluded from the dedupe fingerprint, or every AI turn
-  would re-send a full snapshot.
-- The old PostgreSQL traps (`WINDOW` reserved word, `ROUND(double)`, view
-  recreation, idempotent `ALTER TABLE`) now belong to `ai-gateway`'s copy of
-  `schema.sql`; see `git show 8884821:observability/collector/schema.sql`.
+- **Telemetry is opt-in.** The delivery-telemetry emitter (`observability/`)
+  defaults to `OBSERVABILITY_MODE=disabled`; the git and Claude Code hooks send
+  nothing until someone sets it. No collector ships with this repository
+  (ADR-0009, updated 2026-12-06). Never reintroduce a default endpoint.
+- **No upstream is required.** The repository was generated from a private
+  template and is now standalone. `make template-sync` is an optional tool for
+  teams that keep their own governance repository; `TEMPLATE_REPO` has no
+  default (`docs/template-sync.md`). Nothing in the build, the tests or the
+  docs may depend on a private repository or service.
+- **Standard CI needs no secrets.** `claude-review.yml` is opt-in behind the
+  repository variable `CLAUDE_REVIEW_ENABLED`; `tests/test_claude_config.py`
+  fails if the standard workflow ever references a secret.
+- `.github/domain-boundaries.md` is the project-specific governance file; put
+  repository-specific rules there.
+- `src/agent_starter_demo/config.py` is a shared kernel: any layer may import
+  it, it imports nothing from the package. It carries the `LANFUSE_ENABLED`
+  alias that existing `.env` files depend on.
+- The harness engine (`src/agent_starter_demo/skills_sync/`) is repository
+  tooling: excluded from the wheel, from coverage, and from the architecture
+  boundary test.
+- An agent's own tools are listed in one function, `build_local_tools(config)`
+  in `infrastructure/tools/providers.py`. Tests must never assume the tool is
+  Wikipedia.
+- The default path is guarded by `tests/test_default_footprint.py` (no opt-in
+  dependency loaded, no socket opened). No default module may import an
+  optional one at module level.
+- The coverage floor is **88** (`pyproject.toml`). Raise it when the number
+  moves up; never lower it to make a build pass.
+- `make check` syncs the environment exactly to the lock without extras; run
+  extra-dependent commands with `uv run --extra <name> ...`.
 
 ## Open threads / next steps
 
-- Backlog (`docs/architecture/backlog.md`): P0s are closed. Open P1: B-08 Langfuse
-  adapter/upgrade, B-09 no auth on the API, B-23 every provider and optional
-  integration is a base dependency (150 MB installed against about 35 MB
-  used), B-24 `langchain-community` is being sunset.
-- The ICR reference implementation lives in its own repository, never here.
+- Backlog (`docs/architecture/backlog.md`): open P1 items are B-08 (Langfuse
+  adapter upgrade), B-09 (no auth on the API), B-23 (every provider is a base
+  dependency) and B-24 (`langchain-community` is being sunset).
+- Designed, not built: OpenTelemetry tracing (ADR-0012) and the proactive
+  execution runtime (ADR-0013).

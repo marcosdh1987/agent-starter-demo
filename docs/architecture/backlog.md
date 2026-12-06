@@ -29,7 +29,7 @@ Items struck through are fixed; the fix and its test are listed under
 | B-16 | P2 | Inspector writes synchronously; move to a bounded queue + worker, report drops (ADR-0012 §5) | debt | design | T3 |
 | B-17 | P2 | Studio runs are neither traced (Langfuse) nor recorded (inspector) | observability | verified | T3 |
 | B-18 | P2 | No checkpoint retention or pruning; add a scheduled `delete_thread`/`prune` job | ops | inspected | T5/T7 |
-| B-19 | P3 | Stale ASCII graph diagrams in `README.md`, `docs/agent-template.md`, the `tool_loop` docstring → link `agent-graphs.md` | doc | verified | — |
+| ~~B-19~~ | P3 | ~~Stale ASCII graph diagrams in `README.md`, `docs/agent-template.md`, the `tool_loop` docstring → link `agent-graphs.md`~~ **fixed**: all three now show the installed tool loop (`begin_run`, the `pause_turn` self-loop, `escalate`), and `README.md` and `docs/agent-template.md` point at the generated `agent-graphs.md` | doc | verified | — |
 | B-20 | P3 | `/v1/chat/completions` "streaming" sends one chunk after the full run | feature | inspected | T6 |
 | B-21 | P3 | Inspector: request `subgraphs=True` so subagent graphs appear nested | feature | design | T3 |
 | B-22 | P3 | Peer HTTP client: hard-coded 30 s timeout, clients never closed | bug | inspected | T6 |
@@ -56,10 +56,10 @@ the first two: ADR-0015.
 
 Found and fixed on the way:
 
-- **The `minimal` blueprint counted iterations across turns** on a
-  checkpointed thread. Found by generating a project from each blueprint and
-  running its gate; the template's own suite only exercises the installed
-  shape.
+- **The template's `minimal` graph shape counted iterations across turns** on
+  a checkpointed thread. Found, in the template, by generating a project from
+  each of its graph shapes and running its gate. That shape is not part of
+  this repository, which installs the tool loop only.
 - **There was no single place to list an agent's own tools.** Both agents
   derived from the template worked around it (one built tools separately in
   the CLI and the API, one rewrote the default provider to take a config).

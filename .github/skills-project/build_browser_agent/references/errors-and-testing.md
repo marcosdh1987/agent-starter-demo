@@ -3,11 +3,11 @@
 ## Every browser tool returns an envelope
 
 An exception that escapes a tool aborts the tool node and leaves an untyped
-error in the trace. `bot-notion-v1` hit this in `search`, then again in `read`
-on a page that never rendered, each time ending a whole run mid-loop
-**[proven: bot-notion-v1]**. The template's `browser_failure`
-(`infrastructure/browser/errors.py`) maps every failure to a category
-**[proven: template, `TestErrors`]**:
+error in the trace. A production browser agent built from this template hit
+this in `search`, then again in `read` on a page that never rendered, each
+time ending a whole run mid-loop **[proven: production]**. The template's
+`browser_failure` (`infrastructure/browser/errors.py`) maps every failure to
+a category **[proven: template, `TestErrors`]**:
 
 | Failure | Category | The model should |
 |---|---|---|
@@ -21,7 +21,7 @@ on a page that never rendered, each time ending a whole run mid-loop
 
 - Trim Playwright messages to their **first line**. The call log after it
   costs context and tells the model nothing it can act on
-  **[proven: bot-notion-v1]**.
+  **[proven: production]**.
 - A valid page with no visible text is `EMPTY`, a success, not an error.
 - Recognise Playwright errors by module name, so the classification is
   importable and testable without the extra installed.
@@ -55,8 +55,8 @@ The offline gate runs with no browser, no network and no credentials
   `refuse_web_socket` take the page, route, request or socket as arguments,
   so they are tested offline. Only the construction step (`open_browser`) is excluded
   from coverage, and nothing else.
-- The default-footprint test proves a project without the feature never
-  imports Playwright, and that Playwright is not a base dependency.
+- The default-footprint test proves an agent that does not use the capability
+  never imports Playwright, and that Playwright is not a base dependency.
 
 ## Live tests: what only a browser can prove
 
@@ -71,8 +71,8 @@ page's scripts can send in each network mode (measured by what the server
 received), that a 503, a late-rendering page and a same-origin sign-in
 redirect are failures, and that hash routes are read fresh.
 
-For a site behind a sign-in, follow `bot-notion-v1`'s gates
-**[proven: bot-notion-v1]**:
+For a site behind a sign-in, follow the production agent's gates
+**[proven: production]**:
 
 - Skip unless an explicit variable is set (`RUN_<SITE>_E2E=1`), and skip if
   the target URL is not configured.

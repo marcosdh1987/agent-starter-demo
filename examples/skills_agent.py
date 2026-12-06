@@ -57,35 +57,35 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.tools import StructuredTool, tool
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
-from langchain_agent.application.agent_service import AgentService
-from langchain_agent.application.capability_service import (
+from agent_starter_demo.application.agent_service import AgentService
+from agent_starter_demo.application.capability_service import (
     CapabilityRegistry,
     build_default_registry,
 )
-from langchain_agent.application.skill_registry import SkillRegistry
-from langchain_agent.application.skill_service import register_skill_capabilities
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.execution.redaction import CaptureMode
-from langchain_agent.domain.service_contract import CapabilityRequest
-from langchain_agent.domain.skills.activation import SkillGrants
-from langchain_agent.domain.skills.spec import SkillSpec
-from langchain_agent.domain.tools.errors import ErrorCategory, ToolResultEnvelope
-from langchain_agent.infrastructure.conversation import LangGraphConversationStore
-from langchain_agent.infrastructure.graph.skills import build_skill_graph
-from langchain_agent.infrastructure.inspector import (
+from agent_starter_demo.application.skill_registry import SkillRegistry
+from agent_starter_demo.application.skill_service import register_skill_capabilities
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.execution.redaction import CaptureMode
+from agent_starter_demo.domain.service_contract import CapabilityRequest
+from agent_starter_demo.domain.skills.activation import SkillGrants
+from agent_starter_demo.domain.skills.spec import SkillSpec
+from agent_starter_demo.domain.tools.errors import ErrorCategory, ToolResultEnvelope
+from agent_starter_demo.infrastructure.conversation import LangGraphConversationStore
+from agent_starter_demo.infrastructure.graph.skills import build_skill_graph
+from agent_starter_demo.infrastructure.inspector import (
     JsonlRunStore,
     RecordingGraphRunner,
     configuration_fingerprint,
 )
-from langchain_agent.infrastructure.observability import NullTracer
-from langchain_agent.infrastructure.skills.loader import register_skills
+from agent_starter_demo.infrastructure.observability import NullTracer
+from agent_starter_demo.infrastructure.skills.loader import register_skills
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
 SKILLS_DIR = Path(__file__).resolve().parent / "runtime_skills"
 WRITE_PERMISSION = "records:write"
-_LLM_BINDING = "langchain_agent.infrastructure.graph.nodes.build_llm"
+_LLM_BINDING = "agent_starter_demo.infrastructure.graph.nodes.build_llm"
 
 
 # ---------------------------------------------------------------------------

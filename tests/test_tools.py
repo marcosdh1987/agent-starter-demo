@@ -3,18 +3,18 @@
 import json
 from unittest.mock import patch
 
-from langchain_agent.domain.tools.errors import (
+from agent_starter_demo.domain.tools.errors import (
     ErrorCategory,
     ResultStatus,
     ToolResultEnvelope,
 )
-from langchain_agent.infrastructure.tools.providers import (
+from agent_starter_demo.infrastructure.tools.providers import (
     clear_tools_registry,
     get_default_tools,
     resolve_tools,
     set_tools_registry,
 )
-from langchain_agent.infrastructure.tools.wikipedia import (
+from agent_starter_demo.infrastructure.tools.wikipedia import (
     WIKIPEDIA_DESCRIPTOR,
     build_wikipedia_tool,
 )
@@ -46,7 +46,7 @@ def test_the_agents_own_tools_are_named_and_distinct():
     """Whatever `build_local_tools` returns, the model must be able to tell the
     tools apart. Written without naming a tool, so it holds once a derived
     agent replaces Wikipedia with its own."""
-    from langchain_agent.config import AgentConfig
+    from agent_starter_demo.config import AgentConfig
 
     names = [tool.name for tool in get_default_tools(AgentConfig(_env_file=None))]
 
@@ -196,8 +196,8 @@ class TestTheLocalToolSeam:
     def test_every_default_path_asks_the_seam(self, monkeypatch):
         import asyncio
 
-        from langchain_agent.config import AgentConfig
-        from langchain_agent.infrastructure.tools import providers
+        from agent_starter_demo.config import AgentConfig
+        from agent_starter_demo.infrastructure.tools import providers
 
         monkeypatch.setattr(
             providers,
@@ -213,7 +213,7 @@ class TestTheLocalToolSeam:
         assert [t.name for t in started] == ["configured"]
 
     def test_without_a_configuration_the_seam_is_told_so(self, monkeypatch):
-        from langchain_agent.infrastructure.tools import providers
+        from agent_starter_demo.infrastructure.tools import providers
 
         monkeypatch.setattr(
             providers,
@@ -225,7 +225,7 @@ class TestTheLocalToolSeam:
         assert [t.name for t in providers.resolve_tools()] == ["unconfigured"]
 
     def test_explicit_tools_and_an_override_still_win(self, monkeypatch):
-        from langchain_agent.infrastructure.tools import providers
+        from agent_starter_demo.infrastructure.tools import providers
 
         monkeypatch.setattr(
             providers,
@@ -244,9 +244,9 @@ class TestTheLocalToolSeam:
     def test_a_graph_built_without_tools_binds_what_the_seam_returns(self, monkeypatch):
         from unittest.mock import MagicMock, patch
 
-        from langchain_agent.config import AgentConfig
-        from langchain_agent.infrastructure.graph import nodes
-        from langchain_agent.infrastructure.tools import providers
+        from agent_starter_demo.config import AgentConfig
+        from agent_starter_demo.infrastructure.graph import nodes
+        from agent_starter_demo.infrastructure.tools import providers
 
         monkeypatch.setattr(
             providers,

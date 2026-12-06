@@ -1,7 +1,15 @@
-# Headless Claude Code as a CI reviewer.
+# Headless Claude Code as a CI reviewer. OPT-IN: this job does nothing until a
+# maintainer enables it.
 #
-# Three things here are deliberate and are the substance of exam objectives
-# D3.7 and D3.8:
+# To enable it, in the repository settings (Secrets and variables -> Actions):
+#   1. add a repository VARIABLE  CLAUDE_REVIEW_ENABLED = true
+#   2. add a repository SECRET    ANTHROPIC_API_KEY     = <your Anthropic API key>
+# Without the variable the job is skipped, so a fork or a fresh copy of this
+# repository never needs, or is asked for, a proprietary credential. The
+# standard gate is docs-quality-guardrails.yml, which uses no secrets at all.
+# Each run calls the Anthropic API and is billed to the key's account.
+#
+# Three things here are deliberate:
 #
 #   -p / --print          runs non-interactively, so the job cannot hang waiting
 #                         for input that will never come.
@@ -10,7 +18,7 @@
 #                         on — the same guarantee `tool_use` with a strict schema
 #                         gives inside the API.
 #
-# A fourth is about *session context isolation* (D3.9): this reviewer is a fresh
+# A fourth is about *session context isolation*: this reviewer is a fresh
 # instance that did not write the code. The session that produced a change still
 # holds the reasoning behind it, and that reasoning is what a review has to
 # doubt.
@@ -18,7 +26,7 @@
 # The job is advisory. It writes to the step summary and never fails the build,
 # because a review that blocks a merge on a model's judgement is a different
 # decision than the one this repository has made — `make check` is the gate.
-name: Claude Architecture Review
+name: Claude Architecture Review (opt-in)
 
 on:
   pull_request:
@@ -28,9 +36,11 @@ permissions:
 
 jobs:
   review:
-    # Skip forks: they cannot read secrets, so the step would fail for a reason
-    # that has nothing to do with the change.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Opt-in (see the header), and skip forks: they cannot read secrets, so the
+    # step would fail for a reason that has nothing to do with the change.
+    if: >-
+      vars.CLAUDE_REVIEW_ENABLED == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

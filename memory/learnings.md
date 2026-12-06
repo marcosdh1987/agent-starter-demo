@@ -2,6 +2,9 @@
 
 > Non-obvious facts discovered while working: gotchas, why-it-is-this-way, dead ends
 > to avoid. Append new entries at the top. One fact per entry.
+>
+> Entries dated before 2026-12-06 were inherited from the template this
+> repository was generated from and curated for the public release.
 
 ## The `input` checkpoint holds the thread before the run's input — 2026-12-06
 
@@ -27,8 +30,9 @@ the real graph, so a LangGraph change in either payload fails there.
 Sync Playwright objects belong to the thread that created them, and the stock
 LangGraph `ToolNode` (1.2.24 here) runs sync tools on executor threads, two
 calls on two threads, even when a guard submits them one at a time.
-`bot-notion-v1` patched the graph (`SequentialToolNode`) and then the API (a
-single-thread actor) separately. The template fixes it once at the resource:
+A production browser agent built from this template patched the graph
+(`SequentialToolNode`) and then the API (a single-thread actor) separately.
+The template fixes it once at the resource:
 `infrastructure/browser/worker.py` gives the browser its own thread, and
 callers submit jobs that return plain data. **How to apply:** for any
 thread-affine client (sync Playwright, some GUI or COM bindings), own it on a
@@ -72,20 +76,6 @@ full `ruff check` then fails on the `ARG002` suppressions it removed. **How to
 apply:** never include `RUF100` in a narrowed `--select`; apply targeted fixes
 with the narrow selection, then run the full `ruff check`.
 
-## A blueprint's bugs only show in a generated project — 2026-11-30
-
-The suite runs against the *installed* shape (`reflection`), so a defect in
-`blueprints/minimal` or `blueprints/tool_loop` is invisible here even when a
-test for it exists. Generating all three found that `minimal` carried its
-iteration count across turns of a checkpointed thread, and that three new
-tool tests failed on a shape with no tool node. **How to apply:** for any
-change to `graph/nodes.py`, a blueprint, or a graph-level test, generate each
-`TYPE` in a scratch copy and run its `make ci`:
-`python3 scripts/init_project.py --name x --type T --force && make install
-format sync-skills ci` (`--force` because the copy is uncommitted; `make init`
-itself refuses a dirty tree). Tests that need a tool node skip on capability,
-read from the installed graph (`requires_tools` in `tests/test_graph.py`).
-
 ## A checkpointed graph and the service must not both store a turn — 2026-11-30
 
 Fixing backlog B-01 and B-02 (ADR-0015). With a checkpointer, the graph
@@ -104,7 +94,7 @@ stores in derived projects still satisfy the protocol.
 Two facts from measuring the footprint and probing the upgrade. First: the
 package's own module count was right while the Langfuse SDK loaded at import
 with tracing off (40% of import time, 500 third-party modules), because the
-count only looks at `langchain_agent.*`. Import an optional SDK where it is
+count only looks at `agent_starter_demo.*`. Import an optional SDK where it is
 used, keep the module-level name patchable (`_resolve` in `observability.py`,
 module `__getattr__` in `prompts/loader.py`), and trust
 `tests/test_default_footprint.py` and `make footprint`, not the count.
@@ -205,7 +195,7 @@ never deletes. Local-only skills are safe; locally-*modified* governed files are
 
 ## A tested domain module is not a wired one — 2026-08-22
 
-The Domain 2 audit found six modules that were defined, tested, documented, and
+An audit found six modules that were defined, tested, documented, and
 reachable from nothing on the request path: `GuardedToolNode`, `PolicyEngine`,
 `SafetyValve`, `ToolChoice`, `ToolDescriptor`, and `to_mcp_payload`. Every one
 had passing tests, so the suite was green while the running agent used none of
@@ -215,9 +205,8 @@ API and the CLI presented truncated answers as complete ones for as long as the
 feature had existed.
 
 **Why it matters:** unit tests prove a module works, not that anything calls it.
-In a template that doubles as study material, the pull toward "implement the
-concept, test the concept, stop" is strong, and the gap is invisible to
-`make check`.
+The pull toward "implement the concept, test the concept, stop" is strong, and
+the gap is invisible to `make check`.
 
 **How to apply:** for any capability that must hold at runtime, write one test
 against the *compiled graph* or the *service*, not only against the unit — see
@@ -258,10 +247,10 @@ reason in a comment so the ordering is not "cleaned up" later.
 
 `.env.example` carries `MAX_TOKENS=` and `MAX_RETRIES=` to document the settings
 without choosing values. Pydantic reads the empty string and fails to parse it as
-an integer, so `AgentConfig()` raises at import time. `make init` copies
-`.env.example` to `.env`, which means every freshly-initialized project was
-broken until the first import — and the template itself never showed it, because
-its own `.env` predates those keys.
+an integer, so `AgentConfig()` raises at import time. A `.env` copied from
+`.env.example` was therefore broken at its first import — and the repository
+where the keys were added never showed it, because its own `.env` predates
+those keys.
 
 **Why it matters:** it is invisible in the repository where the setting was
 added, and it hits every downstream user who copies the example file. Any future
@@ -303,70 +292,30 @@ regression hard to attribute.
 writing any code that depends on the new package. Reasoning and the follow-up
 debt: `docs/adr/0002-anthropic-native-dual-track.md`.
 
-## `make init` rewrites only what is on its allowlist — 2026-07-30
-
-`scripts/init_project.py` renames the package and rewrites references across an
-explicit allowlist plus two globs. Anything outside it keeps importing
-`langchain_agent`, and the breakage only appears in the *initialized* project,
-never in the template.
-
-`examples/**/*.py` and `blueprints/**/*.py` were both missing when they were
-added, so the runnable example shipped broken into every new project.
-
-**Why it matters:** the template's own `make check` cannot catch this. Only
-running the init end to end can.
-
-**How to apply:** when adding a top-level directory that imports the package, add
-its glob to `REWRITE_GLOBS`. Verify by initializing a throwaway copy and running
-its test suite — `tests/test_init_blueprints.py` covers the mechanism but not the
-allowlist's completeness.
-
 ## `.github/skills` is overwritten by template-sync — 2026-07-30
 
 `.github/skills` is listed in `governance_paths` in `adapters/registry.toml`, so
 `make template-sync` replaces the whole directory from upstream. A skill written
-for *this* repository — currently `.github/skills/certification_audit.md` — is
-deleted by the next governance sync, silently, and the loss only shows up when
-someone notices the skill is gone from `make sync-skills` output.
+for *this* repository and kept there is deleted by the next governance sync,
+silently, and the loss only shows up when someone notices the skill is gone from
+`make sync-skills` output.
 
 **Why it matters:** the same trap applies to any future project-local skill, and
 the failure is quiet. `skills-lock.json` does not protect it either; that file
 tracks *external* synced skills only.
 
-**How to apply:** after every `make template-sync`, check that
-`.github/skills/certification_audit.md` still exists and re-run `make sync-skills`
-if it does not. **Update 2026-12-01:** `.github/skills-project/` now exists
-(ADR-0018), absent from `governance_paths` and read by `skills_sync` as a third
-source; new project-local skills go there. `git checkout <ref> -- .github/skills`
+**How to apply:** after every `make template-sync`, check that each skill this
+repository added under `.github/skills/` still exists and re-run
+`make sync-skills` if one does not. **Update 2026-12-01:**
+`.github/skills-project/` now exists (ADR-0018), absent from `governance_paths`
+and read by `skills_sync` as a third source; new project-local skills go there. `git checkout <ref> -- .github/skills`
 does not touch the sibling `.github/skills-project/` (verified, and held by
-`tests/test_project_skills_ownership.py`). Moving `certification_audit.md` and
-the two local exceptions there is a separate, open decision.
+`tests/test_project_skills_ownership.py`). Moving the project-local skills that
+predate it and the two local exceptions there is a separate, open decision.
 
 Related: a hand-written `.claude/skills/<name>/` directory is deleted by
 `make sync-skills` itself (`skills_sync/linker.py` reconciles destructively).
 `.github/skills/` is the only source of truth for an internal skill.
-
-## Governed workflow hardened from harness audit evidence (issue #35) — 2026-07-24
-
-The three core governance docs (`.github/architecture.md`, `standards.md`,
-`domain-boundaries.md`) were tightened to close five recurring failure patterns
-found across a batch of agent runs (Claude harness × Haiku/Opus, cases:
-tetris-v1 + several qutebrowser/ansible/openlibrary instances). The added rules:
-(1) a concrete pre-edit plan stating fix + files/symbols + verification target;
-(2) a mandatory `memory/` + governance read *before* the first edit; (3) a
-mandatory reproduce→isolate→hypothesize→fix→verify loop for bug fixes; (4) run
-the narrowest relevant target test first, with syntax/manual only as supplements;
-(5) a deterministic edge-case recipe for stateful flows (game-over/restart) plus
-no lateral git/setup chores at branch finishing.
-
-**Why it matters:** this is the baseline for the *next* improvement-cycle run. If
-the changes worked, re-running the same cases through the harness should surface
-fewer (ideally zero) proposals on these patterns; any that reappear mark what did
-not get internalized.
-**How to apply:** before re-running the cycle, diff current governance against this
-entry's date. When auditing a new run, check these five behaviors first — they are
-the known-weak spots. Source evidence: HEP-2026-000 →
-`marcosdh1987/ml-langchain-agent#35`.
 
 ## Claude Code gateway model names must match native alias resolution — 2026-07-07
 
@@ -495,34 +444,6 @@ predicate is *reflexive* (ancestor-of, contains, depends-on), the set you apply
 it to must exclude the subject, and a fixture that only ever contains feature
 branches will never tell you.
 
-## The template's gate did not cover what the template ships — 2026-09-09
-
-`make init TYPE=tool_loop` and `TYPE=minimal` both failed their first `make ci`,
-while `TYPE=reflection` was green. Three independent causes, one theme: the
-gate ran against the shape this repository happens to install, never against
-the other two it ships.
-
-- `tests/test_graph.py` mocked the LLM with a script cycling on
-  `call_count % 3` — three calls per turn, which is `reflection`'s shape.
-  `tool_loop` makes two, so the script desynchronised.
-- The same file patched `graph.nodes.build_llm`. `minimal` imports `build_llm`
-  into its own builder module, so the patch missed and four tests made real
-  OpenAI calls, failing on a 401.
-- `blueprints/` was excluded from ruff, so `minimal`'s unused
-  `facts_from_state` parameter only became an error after `init` copied the
-  builder into `src/`.
-
-**Why it matters:** every one of these reached a *generated project* rather
-than this repository, which is the worst place to find them — someone else's
-first five minutes with the template.
-**How to apply:** tests now skip on *capability* read from the installed graph
-(`"tools" in build_graph(...).get_graph().nodes`), not on an assumed shape;
-`patched_llm` covers every binding site; `blueprints/` is linted here via
-`LINT_PATHS`, which uses `$(wildcard blueprints)` so a generated project does
-not fail on the directory `init` deleted. `test_init_blueprints.py` now fails
-loudly if a blueprint reaches the model by a route the suite cannot patch.
-The general lesson: when a repository ships variants, its gate has to exercise
-the variants, not just the one checked out.
 ## A forbidden-key denylist collides with your own field names — 2026-09-11
 
 Closing the telemetry schema (ADR-0009) meant declaring every attribute as a
@@ -551,7 +472,7 @@ called, not when defined.
 
 Two runs overlapping on one `thread_id` both start from the same checkpoint,
 and the turn of whichever finishes first disappears from the transcript.
-Moving API runs to the worker pool (B-06) is what exposed it (PR #16 review).
+Moving API runs to the worker pool (B-06) is what exposed it (found in review).
 `AgentService._exclusive` serialises per thread, in this process only.
 **How to apply:** test overlap with a `threading.Barrier` in the fake model,
 never with sleeps; anything that makes runs concurrent needs a same-thread test.
@@ -561,7 +482,7 @@ never with sleeps; anything that makes runs concurrent needs a same-thread test.
 The navigation guard judged only navigation requests. An allowed page's own
 scripts still sent a same-origin `fetch` POST, a `GET` to a refused origin, a
 beacon, a WebSocket and a worker POST, all with the agent's cookies (measured
-with Playwright 1.65; PR #17 review). Dedicated-worker requests are routed;
+with Playwright 1.65; found in review). Dedicated-worker requests are routed;
 `SharedWorker` requests never are (strict mode launches Chromium with
 `--disable-blink-features=SharedWorker`); `route_web_socket` covers pages and
 frames, not workers; WebRTC is out of reach. And installing *any* route makes

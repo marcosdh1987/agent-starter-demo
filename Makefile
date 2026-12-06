@@ -1,12 +1,12 @@
 # =============================================================================
 # This Makefile provides commands to configure, run, and work with the
-# reusable LangChain/LangGraph agent template.
+# agent-starter-demo LangChain/LangGraph reference agent.
 #
 # Main features:
 # - Virtual environment management with uv
 # - Read-only quality gate (ruff, bandit, mypy, pytest)
 # - AI harness: governed skills, agents and adapters for every supported tool
-# - Template lifecycle: governance sync from the upstream template
+# - Optional governance sync from a governance repository you own
 # - Development and production server, interactive CLI, Docker support
 #
 # Basic usage:
@@ -14,7 +14,6 @@
 #   make check            # Read-only quality gate (what CI runs)
 #   make ci               # check + harness drift gate
 #   make sync-skills      # Regenerate every AI tool's native layout
-#   make template-sync    # Adopt the latest upstream governance release
 #   make run-api          # Start API server
 # =============================================================================
 
@@ -24,21 +23,27 @@ VENV_DIR ?= .venv
 KERNEL_NAME=ai-kernel
 TRACE_SMOKE_QUESTION ?= Explain briefly how photosynthesis works.
 
-# Upstream governance template consumed by `make template-sync`.
+# Governance repository consumed by the optional `make template-sync`.
+#
+# There is deliberately no default TEMPLATE_REPO. This repository is complete
+# without an upstream: the governance layer in .github/ is the shipped source of
+# truth. Teams that keep several repositories on one set of rules set it once:
+#   make template-remote-setup TEMPLATE_REPO=git@github.com:<org>/<governance>.git
+# TEMPLATE_PACKAGE / TEMPLATE_DIST name the package the upstream's governance
+# files mention, if any, so a sync rewrites it to this project's.
+# See docs/template-sync.md.
 TEMPLATE_REMOTE ?= template
-TEMPLATE_REPO ?= git@github.com:marcosdh1987/ml-python-base.git
+TEMPLATE_REPO ?=
 TEMPLATE_BRANCH ?= main
+TEMPLATE_PACKAGE ?=
+TEMPLATE_DIST ?=
 
 # Declarative skills/adapters sync engine (replaces inline bash projection).
-SKILLS_SYNC = uv run python -m langchain_agent.skills_sync
+SKILLS_SYNC = uv run python -m agent_starter_demo.skills_sync
 
 # Everything ruff lints and formats, in one place so `make format` and
 # `make check` can never disagree about a directory.
-#
-# `blueprints` is wrapped in $(wildcard ...) on purpose: `make init` deletes it
-# once a shape has been installed, and a generated project must not fail its own
-# quality gate on a directory the template removed by design.
-LINT_PATHS ?= src/ tests/ scripts/ examples/ observability/ $(wildcard blueprints)
+LINT_PATHS ?= src/ tests/ scripts/ examples/ observability/
 BANDIT_PATHS ?= src/ scripts/ observability/
 
 # =============================================================================
@@ -195,7 +200,7 @@ STUDIO_FLAGS ?=
 # Start the LangGraph Agent Server that Studio connects to
 studio:
 	@if [ ! -d $(VENV_DIR) ]; then $(MAKE) install; fi
-	@uv run python -m langchain_agent.interface.cli.studio_doctor --quick --host $(STUDIO_HOST) --port $(STUDIO_PORT)
+	@uv run python -m agent_starter_demo.interface.cli.studio_doctor --quick --host $(STUDIO_HOST) --port $(STUDIO_PORT)
 	@echo "🎨 Studio: https://smith.langchain.com/studio/?baseUrl=http://$(STUDIO_HOST):$(STUDIO_PORT)"
 	@LANGSMITH_TRACING=$${LANGSMITH_TRACING:-false} uv run --with "$(LANGGRAPH_CLI_SPEC)" \
 		langgraph dev --host $(STUDIO_HOST) --port $(STUDIO_PORT) --no-browser $(STUDIO_FLAGS)
@@ -206,13 +211,13 @@ run-dev: studio
 # Diagnose the Studio workflow (manifest, factory, provider, graph build, port)
 studio-doctor:
 	@if [ ! -d $(VENV_DIR) ]; then $(MAKE) install; fi
-	@uv run python -m langchain_agent.interface.cli.studio_doctor --host $(STUDIO_HOST) --port $(STUDIO_PORT)
+	@uv run python -m agent_starter_demo.interface.cli.studio_doctor --host $(STUDIO_HOST) --port $(STUDIO_PORT)
 
 # Regenerate docs/architecture/agent-graphs.md from the compiled graphs
 # (CHECK=1 only verifies the committed file is current)
 graph-export:
 	@if [ ! -d $(VENV_DIR) ]; then $(MAKE) install; fi
-	@uv run python -m langchain_agent.interface.cli.graph_export $(if $(CHECK),--check,)
+	@uv run python -m agent_starter_demo.interface.cli.graph_export $(if $(CHECK),--check,)
 
 # -----------------------------------------------------------------------------
 # Local Agent Inspector (offline, no LangSmith or Langfuse needed)
@@ -225,36 +230,36 @@ INSPECTOR_DIR_ARG = $(if $(INSPECTOR_DIR),--dir "$(INSPECTOR_DIR)",)
 
 # Serve the inspector UI over recorded runs (INSPECTOR_ENABLED=true records them)
 inspector:
-	@[ -e src/langchain_agent/interface/inspector ] || { echo "ℹ️  This project was created without the 'inspector' feature. See docs/project-init.md → Optional features."; exit 1; }
+	@[ -e src/agent_starter_demo/interface/inspector ] || { echo "ℹ️  The 'inspector' feature is not present in this checkout (its files were removed)."; exit 1; }
 	@if [ ! -d $(VENV_DIR) ]; then $(MAKE) install; fi
 	@echo "🔬 Agent Inspector: http://$(INSPECTOR_HOST):$(INSPECTOR_PORT)"
-	@uv run python -m langchain_agent.interface.inspector --host $(INSPECTOR_HOST) --port $(INSPECTOR_PORT) $(INSPECTOR_DIR_ARG)
+	@uv run python -m agent_starter_demo.interface.inspector --host $(INSPECTOR_HOST) --port $(INSPECTOR_PORT) $(INSPECTOR_DIR_ARG)
 
 # Record demonstration runs through the real graph with a scripted model
 inspector-demo:
-	@[ -e examples/inspector_demo.py ] || { echo "ℹ️  This project was created without the 'inspector' feature. See docs/project-init.md → Optional features."; exit 1; }
+	@[ -e examples/inspector_demo.py ] || { echo "ℹ️  The 'inspector' feature is not present in this checkout (its files were removed)."; exit 1; }
 	@if [ ! -d $(VENV_DIR) ]; then $(MAKE) install; fi
 	@uv run python examples/inspector_demo.py $(INSPECTOR_DIR_ARG)
 
 # Record the runtime-skills demo (scripted model; LIVE=1 uses the provider in .env)
 skills-demo:
-	@[ -e examples/skills_agent.py ] || { echo "ℹ️  This project was created without the 'skills' feature. See docs/project-init.md → Optional features."; exit 1; }
+	@[ -e examples/skills_agent.py ] || { echo "ℹ️  The 'skills' feature is not present in this checkout (its files were removed)."; exit 1; }
 	@if [ ! -d $(VENV_DIR) ]; then $(MAKE) install; fi
 	@uv run python examples/skills_agent.py $(INSPECTOR_DIR_ARG) $(if $(LIVE),--live,)
 
 # Compare eager loading with progressive skill disclosure on the skills' own cases
 skills-eval:
-	@[ -e examples/skills_eval.py ] || { echo "ℹ️  This project was created without the 'skills' feature. See docs/project-init.md → Optional features."; exit 1; }
+	@[ -e examples/skills_eval.py ] || { echo "ℹ️  The 'skills' feature is not present in this checkout (its files were removed)."; exit 1; }
 	@if [ ! -d $(VENV_DIR) ]; then $(MAKE) install; fi
 	@uv run python examples/skills_eval.py $(if $(LIVE),--live,) $(if $(REPEAT),--repeat $(REPEAT),) $(if $(DISTRACTORS),--distractors $(DISTRACTORS),) $(if $(ARMS),--arms $(ARMS),)
 
 # -----------------------------------------------------------------------------
-# Browser automation (opt-in: make init ... WITH=browser)
+# Browser automation (opt-in: needs the `browser` extra)
 # -----------------------------------------------------------------------------
 # `make check` syncs the environment exactly to the lock without extras, so the
 # targets below install the `browser` extra for their own run and the gate
 # stays free of Playwright. See docs/browser-automation.md.
-BROWSER_FEATURE_CHECK = [ -e src/langchain_agent/infrastructure/browser ] || { echo "ℹ️  This project was created without the 'browser' feature. See docs/project-init.md → Optional features."; exit 1; }
+BROWSER_FEATURE_CHECK = [ -e src/agent_starter_demo/infrastructure/browser ] || { echo "ℹ️  The 'browser' feature is not present in this checkout (its files were removed)."; exit 1; }
 
 # Install the browser extra and the Chromium build Playwright expects
 browser-install:
@@ -278,7 +283,7 @@ browser-smoke:
 browser-login:
 	@$(BROWSER_FEATURE_CHECK)
 	@[ -n "$(URL)" ] && [ -n "$(READY)" ] || { echo "❌ Usage: make browser-login URL=<start page> READY='<css selector shown only when signed in>'"; exit 1; }
-	@uv run --extra browser python -m langchain_agent.interface.cli.browser_login --url "$(URL)" --ready '$(READY)'
+	@uv run --extra browser python -m agent_starter_demo.interface.cli.browser_login --url "$(URL)" --ready '$(READY)'
 
 # Install size, startup latency, memory and opt-in dependencies of a default
 # agent, measured in fresh interpreters with the network refused.
@@ -291,35 +296,35 @@ footprint:
 run-api:
 	@echo "🚀 Starting API server..."
 	@if [ ! -d .venv ]; then make install; fi
-	@. $(VENV_DIR)/bin/activate && PYTHONPATH=${PWD}/src uvicorn langchain_agent.interface.api.app:app --reload --host 0.0.0.0 --port 8008 --log-level debug
+	@. $(VENV_DIR)/bin/activate && PYTHONPATH=${PWD}/src uvicorn agent_starter_demo.interface.api.app:app --reload --host 0.0.0.0 --port 8008 --log-level debug
 
 # Run CLI with a predefined question
 run-question:
 	@echo "🚀 Running a single question"
 	@if [ ! -d .venv ]; then make install; fi
-	@. $(VENV_DIR)/bin/activate && PYTHONPATH=${PWD}/src python -m langchain_agent.interface.cli.main --question "What is the Eiffel Tower?"
+	@. $(VENV_DIR)/bin/activate && PYTHONPATH=${PWD}/src python -m agent_starter_demo.interface.cli.main --question "What is the Eiffel Tower?"
 
 # Run a smoke test focused on Langfuse tracing
 trace-smoke:
 	@echo "🧪 Running Langfuse tracing smoke test..."
 	@if [ ! -d .venv ]; then make install; fi
-	@. $(VENV_DIR)/bin/activate && PYTHONPATH=${PWD}/src python -m langchain_agent.interface.cli.main --question "$(TRACE_SMOKE_QUESTION)"
+	@. $(VENV_DIR)/bin/activate && PYTHONPATH=${PWD}/src python -m agent_starter_demo.interface.cli.main --question "$(TRACE_SMOKE_QUESTION)"
 	@echo "✅ Smoke test finished. Check traces in Langfuse."
 
 # Start interactive CLI mode
 run-interactive:
 	@echo "🚀 Starting interactive CLI mode"
 	@if [ ! -d .venv ]; then make install; fi
-	@. $(VENV_DIR)/bin/activate && PYTHONPATH=${PWD}/src python -m langchain_agent.interface.cli.main --interactive
+	@. $(VENV_DIR)/bin/activate && PYTHONPATH=${PWD}/src python -m agent_starter_demo.interface.cli.main --interactive
 
 # =============================================================================
 # DOCKER BUILD AND DEPLOYMENT
 # =============================================================================
 
 # Docker configuration variables
-IMG_NAME ?= medical-agent
+IMG_NAME ?= agent-starter-demo
 IMAGE_TAG ?= latest
-CONTAINER_NAME ?= medical-agent-server
+CONTAINER_NAME ?= agent-starter-demo-api
 API_PORT ?= 8008
 
 # Enable Docker BuildKit
@@ -446,7 +451,7 @@ check-docs-coverage:
 		echo "✅ Docs-coverage gate passed."; \
 	fi
 
-# Remove all external skills and related metadata to reset template state.
+# Remove all external (vendored) skills and their lock metadata.
 purge-external-skills:
 	@$(SKILLS_SYNC) purge
 
@@ -454,38 +459,23 @@ purge-external-skills:
 # TEMPLATE LIFECYCLE
 # =============================================================================
 #
-# This repository is a downstream consumer of the governance template
-# $(TEMPLATE_REPO). `make template-sync` pulls ONLY the governance layer from a
-# release tag, re-applies this project's package name, regenerates every
-# adapter, and stamps .template-version. It never touches src/, tests/ or the
-# Makefile. See docs/template-sync.md.
+# Optional. A team that keeps several repositories on one governance layer can
+# make this repository a downstream consumer of its own governance repository
+# (set TEMPLATE_REPO; there is no default). `make template-sync` pulls ONLY the
+# governance layer from a release tag, regenerates every adapter, and stamps
+# .template-version. It never touches src/, tests/ or the Makefile.
+# See docs/template-sync.md.
 
-# Bootstrap a fresh clone of this template as a new project.
-#   make init NAME=my_project
-init:
-	@[ -n "$(NAME)" ] || { echo "❌ Usage: make init NAME=my_project [TYPE=reflection|tool_loop|minimal] [WITH=inspector,skills,browser]"; exit 1; }
-	@python3 scripts/init_project.py --name "$(NAME)" --type "$(or $(TYPE),reflection)" --with "$(WITH)"
-	@$(MAKE) install
-	@# Renaming the package changes line lengths, so the formatter re-wraps
-	@# imports; without this step the `make ci` below fails its own format check.
-	@$(MAKE) format
-	@$(MAKE) setup-hooks
-	@$(MAKE) sync-skills
-	@$(MAKE) template-remote-setup
-	@$(MAKE) ci
-	@echo ""
-	@echo "✅ Project '$(NAME)' initialized as a '$(or $(TYPE),reflection)' agent."
-	@echo ""
-	@echo "Delivery telemetry is wired (git + Claude Code hooks). To check it:"
-	@echo "  make observability-doctor  Confirm capture is wired (no local stack needed)"
-	@echo "  Set OBSERVABILITY_ENDPOINT in .env to the central Observatory."
-	@echo ""
-	@echo "Review the diff and commit."
-
-# Add or update the git remote pointing at the governance template.
-#   make template-remote-setup TEMPLATE_REPO=git@github.com:org/your-template.git
+# Add or update the git remote pointing at your governance repository.
+#   make template-remote-setup TEMPLATE_REPO=git@github.com:<org>/<governance>.git
 template-remote-setup:
 	@set -e; \
+	if [ -z "$(TEMPLATE_REPO)" ]; then \
+		echo "ℹ️  No TEMPLATE_REPO set — skipping the template remote (it is optional)."; \
+		echo "   To consume a governance repository you own:"; \
+		echo "   make template-remote-setup TEMPLATE_REPO=git@github.com:<org>/<governance>.git"; \
+		exit 0; \
+	fi; \
 	echo "🔗 Configuring template remote '$(TEMPLATE_REMOTE)'..."; \
 	if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then \
 		echo "❌ This directory is not a git repository."; \
@@ -501,7 +491,7 @@ template-remote-setup:
 	echo "✅ Template remote configured:"; \
 	git remote -v | grep '^$(TEMPLATE_REMOTE)	' || true
 
-# Selective governance sync from a template release tag.
+# Selective governance sync from a release tag of the governance remote.
 #   make template-sync                  # latest v* tag, all tools
 #   make template-sync REF=v0.4.0
 #   make template-sync PREVIEW=1        # show the incoming diff, write nothing
@@ -512,55 +502,9 @@ template-sync:
 		$(if $(TOOL),--tool $(TOOL),) \
 		$(if $(REMOTE),--remote $(REMOTE),) \
 		$(if $(BRANCH),--branch $(BRANCH),) \
+		$(if $(TEMPLATE_PACKAGE),--upstream-package $(TEMPLATE_PACKAGE),) \
+		$(if $(TEMPLATE_DIST),--upstream-dist $(TEMPLATE_DIST),) \
 		$(if $(PREVIEW),--preview,)
-
-# Show the commits waiting on the template branch (whole-repo view).
-template-sync-preview:
-	@set -e; \
-	echo "📥 Fetching updates from $(TEMPLATE_REMOTE)..."; \
-	git fetch $(TEMPLATE_REMOTE); \
-	echo "📊 Incoming commits from $(TEMPLATE_REMOTE)/$(TEMPLATE_BRANCH):"; \
-	if git rev-list --count HEAD..$(TEMPLATE_REMOTE)/$(TEMPLATE_BRANCH) >/dev/null 2>&1; then \
-		count="$$(git rev-list --count HEAD..$(TEMPLATE_REMOTE)/$(TEMPLATE_BRANCH))"; \
-		echo "   $$count commit(s) ahead in template branch."; \
-		git --no-pager log --oneline --decorate --graph HEAD..$(TEMPLATE_REMOTE)/$(TEMPLATE_BRANCH) | head -n 30 || true; \
-	else \
-		echo "⚠️  Could not compare branches. Verify remote/branch names."; \
-	fi
-
-# Whole-repo sync via merge. Prefer `make template-sync` (selective) instead.
-template-sync-merge:
-	@set -e; \
-	echo "🧭 Checking working tree status..."; \
-	if [ -n "$$(git status --porcelain)" ]; then \
-		echo "❌ Working tree is not clean. Commit or stash before syncing."; \
-		exit 1; \
-	fi; \
-	git fetch $(TEMPLATE_REMOTE); \
-	echo "🔀 Merging $(TEMPLATE_REMOTE)/$(TEMPLATE_BRANCH) into $$(git branch --show-current)..."; \
-	git merge --no-ff $(TEMPLATE_REMOTE)/$(TEMPLATE_BRANCH) || { \
-		echo "⚠️  Merge conflicts detected. Resolve them and continue with 'git commit'."; \
-		echo "   Tip: git status && git diff --name-only --diff-filter=U"; \
-		exit 1; \
-	}; \
-	echo "✅ Template merge completed."
-
-# Whole-repo sync via rebase. Prefer `make template-sync` (selective) instead.
-template-sync-rebase:
-	@set -e; \
-	echo "🧭 Checking working tree status..."; \
-	if [ -n "$$(git status --porcelain)" ]; then \
-		echo "❌ Working tree is not clean. Commit or stash before syncing."; \
-		exit 1; \
-	fi; \
-	git fetch $(TEMPLATE_REMOTE); \
-	echo "🧬 Rebasing $$(git branch --show-current) onto $(TEMPLATE_REMOTE)/$(TEMPLATE_BRANCH)..."; \
-	git rebase $(TEMPLATE_REMOTE)/$(TEMPLATE_BRANCH) || { \
-		echo "⚠️  Rebase conflicts detected. Resolve and continue with 'git rebase --continue'."; \
-		echo "   If needed: git rebase --abort"; \
-		exit 1; \
-	}; \
-	echo "✅ Template rebase completed."
 
 # =============================================================================
 # LOCAL AI RUNTIMES
@@ -680,10 +624,13 @@ dc-agents-logs:
 # ENGINEERING TELEMETRY EMITTER (Engineering Delivery Observatory client)
 # =============================================================================
 #
-# This repository only *emits* delivery telemetry — aggregate git evidence,
-# local verification outcomes and AI-session observations — to a central
-# Engineering Delivery Observatory (the `ai-gateway`). There is no collector,
-# database or dashboard here. Not the agent's runtime either: Langfuse covers
+# OPT-IN, and off by default (OBSERVABILITY_MODE=disabled): until you enable
+# it in .env the hooks below run and send nothing.
+#
+# When enabled, this repository only *emits* delivery telemetry — aggregate git
+# evidence, local verification outcomes and AI-session observations — to an
+# Engineering Delivery Observatory collector that you run. There is no
+# collector, database or dashboard here, and none is hosted for you. Not the agent's runtime either: Langfuse covers
 # that plane. See docs/engineering-delivery-observatory.md.
 #
 #   make setup-hooks            # automatic capture: git + Claude Code hooks
@@ -756,7 +703,6 @@ help:
 	@echo "  make install              Set up virtual environment and dependencies"
 	@echo "  make setup-hooks          Set up pre-commit hooks"
 	@echo "  make generate-requirements Generate requirements.txt from current environment"
-	@echo "  make init NAME=my_project Bootstrap a new project from this template"
 	@echo ""
 	@echo "Code Quality:"
 	@echo "  make format               Automatically format code (ruff format + imports)"
@@ -784,8 +730,8 @@ help:
 	@echo "  make test-lmstudio        Run the opt-in live LM Studio checks"
 	@echo ""
 	@echo "Template Lifecycle:"
-	@echo "  make template-remote-setup Configure the upstream template remote"
-	@echo "  make template-sync        Adopt the latest upstream governance release"
+	@echo "  make template-remote-setup TEMPLATE_REPO=<url>  (optional) Point at a governance repo you own"
+	@echo "  make template-sync        (optional) Adopt its latest governance release"
 	@echo "  make template-sync PREVIEW=1  Show the incoming governance diff only"
 	@echo ""
 	@echo "Application Execution (Local):"
@@ -797,7 +743,7 @@ help:
 	@echo "  make inspector-demo      Record demo runs for the inspector"
 	@echo "  make skills-demo         Record the runtime-skills demo (LIVE=1 for a real model)"
 	@echo "  make skills-eval         Traditional vs eager/explicit/progressive skills (LIVE=1 REPEAT=n DISTRACTORS=n)"
-	@echo "  make browser-install     Install the browser extra and Chromium (WITH=browser projects)"
+	@echo "  make browser-install     Install the browser extra and Chromium (opt-in)"
 	@echo "  make browser-demo        Agent reads a local web app in a real browser (LIVE=1 for a real model)"
 	@echo "  make browser-smoke       Opt-in live browser smoke test (local app, no credentials, not CI)"
 	@echo "  make browser-login       Sign into the agent's browser profile by hand (URL=... READY=...)"
@@ -825,7 +771,7 @@ help:
 	@echo "  make dc-agents-down      Stop the agent network"
 	@echo "  make dc-agents-logs      Follow every agent's logs"
 	@echo ""
-	@echo "Engineering telemetry emitter (delivery telemetry):"
+	@echo "Engineering telemetry emitter (opt-in; off unless OBSERVABILITY_MODE is set):"
 	@echo "  make observability-doctor Check that automatic capture is wired up"
 	@echo "  make observability-snapshot Send git evidence for this branch now"
 	@echo "  make work-status         What is being observed on this branch"
@@ -872,7 +818,6 @@ clean:
 	observability-snapshot observability-doctor \
 	setup-claude-skills setup-opencode-skills setup-antigravity-skills setup-codex-skills \
 	sync-agents render-adapters sync-skills check-sync purge-external-skills \
-	init template-remote-setup template-sync template-sync-preview \
-	template-sync-merge template-sync-rebase \
+	template-remote-setup template-sync \
 	opencode opencode-doctor lmstudio-doctor test-lmstudio toolbelt-doctor \
 	help clean

@@ -7,31 +7,31 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from langchain_agent.application.ports import (
+from agent_starter_demo.application.ports import (
     BatchClient,
     HumanReviewQueue,
     ScratchpadStore,
     SubagentRunner,
 )
-from langchain_agent.domain.batch.requests import BatchRequest, BatchResultStatus
-from langchain_agent.domain.evidence.confidence import (
+from agent_starter_demo.domain.batch.requests import BatchRequest, BatchResultStatus
+from agent_starter_demo.domain.evidence.confidence import (
     ReviewDecision,
     ReviewItem,
     ReviewVerdict,
 )
-from langchain_agent.domain.orchestration.agents import SubagentTask
-from langchain_agent.domain.tools.errors import ErrorCategory
-from langchain_agent.infrastructure.batch.anthropic_batches import (
+from agent_starter_demo.domain.orchestration.agents import SubagentTask
+from agent_starter_demo.domain.tools.errors import ErrorCategory
+from agent_starter_demo.infrastructure.batch.anthropic_batches import (
     AnthropicBatchClient,
 )
-from langchain_agent.infrastructure.graph.subagents import (
+from agent_starter_demo.infrastructure.graph.subagents import (
     ThreadedSubagentRunner,
     graph_invoker,
 )
-from langchain_agent.infrastructure.persistence.review_queue import (
+from agent_starter_demo.infrastructure.persistence.review_queue import (
     InMemoryReviewQueue,
 )
-from langchain_agent.infrastructure.persistence.scratchpad import (
+from agent_starter_demo.infrastructure.persistence.scratchpad import (
     FileScratchpadStore,
     InMemoryScratchpadStore,
 )

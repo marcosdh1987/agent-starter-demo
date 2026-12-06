@@ -7,8 +7,8 @@ Studio run of the template died with ``KeyError: 'iteration'`` — found while
 restoring the Studio workflow (ADR-0010), invisible to every service-level
 test because the service always seeds the field.
 
-Written against the *installed* shape, so it holds in every project
-``make init`` generates.
+Written against the graph ``build_graph`` actually compiles, so it holds
+whatever shape that graph has.
 """
 
 from contextlib import ExitStack
@@ -16,13 +16,13 @@ from unittest.mock import MagicMock, patch
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.prompts.defaults import REFLECTION_SYSTEM_PROMPT
-from langchain_agent.infrastructure.graph.builder import build_graph
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.prompts.defaults import REFLECTION_SYSTEM_PROMPT
+from agent_starter_demo.infrastructure.graph.builder import build_graph
 
 _LLM_BINDINGS = (
-    "langchain_agent.infrastructure.graph.nodes.build_llm",
-    "langchain_agent.infrastructure.graph.builder.build_llm",
+    "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+    "agent_starter_demo.infrastructure.graph.builder.build_llm",
 )
 
 
@@ -70,7 +70,7 @@ def test_the_iteration_counter_starts_from_zero_when_absent():
 
     result = graph.invoke({"messages": [HumanMessage(content="Capital of France?")]})
 
-    if "iteration" in result:  # the minimal shape keeps no counter
+    if "iteration" in result:  # a single-call shape keeps no counter
         assert result["iteration"] >= 1
 
 
@@ -100,6 +100,6 @@ def test_a_second_messages_only_turn_starts_from_a_fresh_run_state():
     first = graph.invoke({"messages": [HumanMessage(content="one")]}, config)
     second = graph.invoke({"messages": [HumanMessage(content="two")]}, config)
 
-    if "iteration" in first:  # the minimal shape keeps no counter
+    if "iteration" in first:  # a single-call shape keeps no counter
         assert second["iteration"] == first["iteration"]
     assert not second.get("escalated", False)

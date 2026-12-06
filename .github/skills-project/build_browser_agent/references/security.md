@@ -4,7 +4,7 @@
 
 The model never touches the browser. It emits a typed tool call, the tool
 calls a use case, and the use case checks policy before anything reaches
-Playwright **[proven: bot-notion-v1]**. `playwright` is a forbidden import in
+Playwright **[proven: production]**. `playwright` is a forbidden import in
 `domain/` and `application/`; `tests/test_architecture_boundaries.py`
 enforces it **[proven: template, `test_architecture_boundaries.py`]**.
 
@@ -17,7 +17,8 @@ enforces it **[proven: template, `test_architecture_boundaries.py`]**.
   other ports and `http://` are different origins.
 - Suffix and substring look-alikes are refused:
   `https://example.com.attacker.net`, `https://attacker.net/https://example.com`.
-  `bot-notion-v1` met the same trap with Notion hosts **[proven: bot-notion-v1]**.
+  A production browser agent built from this template met the same trap with
+  Notion hosts **[proven: production]**.
 - A URL with userinfo (`https://example.com@attacker.net`) is refused. It
   points at `attacker.net`.
 - An empty allowlist refuses everything, and the toolkit refuses to build with
@@ -25,10 +26,10 @@ enforces it **[proven: template, `test_architecture_boundaries.py`]**.
 - A malformed entry fails at startup instead of silently widening or
   narrowing access.
 
-`bot-notion-v1` confined by exact page id and learned that an id carries no
+That agent confined by exact page id and learned that an id carries no
 ancestry: allowing a root page does not allow its children, and claiming
 otherwise was both a bug and a false security promise **[proven:
-bot-notion-v1]**. State exactly what your allowlist guarantees.
+production]**. State exactly what your allowlist guarantees.
 
 ## Where navigation is checked
 
@@ -122,8 +123,8 @@ and the policy in between.
 
 ## Writes: approval-gated, verified, and never over HTTP
 
-The template ships no write tool. When an agent needs one, `bot-notion-v1`'s
-pipeline is the proven shape **[proven: bot-notion-v1, offline; the live
+The template ships no write tool. When an agent needs one, the production
+agent's pipeline is the proven shape **[proven: production, offline; the live
 write lifecycle never ran there]**:
 
 ```
@@ -143,21 +144,21 @@ Mutation -> Preview -> Confirm -> Revalidate -> Execute -> Verify
   that refuses the tool call before it runs (`Agent(policy=PolicyEngine(...))`
   here; a test asserts the inner tool is never invoked).
 - **HTTP transports are read-only.** A blocking terminal prompt cannot be
-  reproduced inside an HTTP request, so `bot-notion-v1` hard-codes writes off
-  in its API whatever `.env` says. A web write flow needs authenticated
-  proposal, approval and execution resources of its own **[proven:
-  bot-notion-v1]**.
+  reproduced inside an HTTP request, so the production agent hard-codes
+  writes off in its API whatever `.env` says. A web write flow needs
+  authenticated proposal, approval and execution resources of its own
+  **[proven: production]**.
 - Leave out deletion, sharing, permission changes and bulk writes until each
   is a reviewed decision of its own.
 - Log metadata only (target id, operation, outcome), never page content or
   anything credential-like.
 - Never call a write driver production-ready until a live, doubly opt-in
   test has run it on a throwaway target. Fakes prove the pipeline, not the
-  selectors **[proven: bot-notion-v1]**.
+  selectors **[proven: production]**.
 
 ## Sensitive content and the model provider
 
-Whatever a tool returns is sent to the model provider. `bot-notion-v1`
+Whatever a tool returns is sent to the model provider. The production agent
 defaulted to a local model (Ollama) because the pages held corporate content,
-and made an external provider an explicit choice **[proven: bot-notion-v1]**.
+and made an external provider an explicit choice **[proven: production]**.
 Make the same decision deliberately for your data.

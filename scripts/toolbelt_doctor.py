@@ -79,7 +79,7 @@ def check_cli_tools() -> list[Row]:
 
 
 def _health_request(url: str) -> request.Request:
-    headers = {"User-Agent": "ml-langchain-agent-toolbelt-doctor/1.0"}
+    headers = {"User-Agent": "agent-starter-demo-toolbelt-doctor/1.0"}
     token = os.environ.get("GATEWAY_TOKEN")
     if (
         token

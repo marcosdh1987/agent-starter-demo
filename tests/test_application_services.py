@@ -11,45 +11,45 @@ from decimal import Decimal
 import pytest
 from pydantic import BaseModel
 
-from langchain_agent.application.batch_service import BatchService
-from langchain_agent.application.coordinator_service import (
+from agent_starter_demo.application.batch_service import BatchService
+from agent_starter_demo.application.coordinator_service import (
     ContextLeakError,
     CoordinatorService,
 )
-from langchain_agent.application.extraction_service import ExtractionService
-from langchain_agent.application.hitl_service import HitlService
-from langchain_agent.application.ports import (
+from agent_starter_demo.application.extraction_service import ExtractionService
+from agent_starter_demo.application.hitl_service import HitlService
+from agent_starter_demo.application.ports import (
     BatchClient,
     HumanReviewQueue,
     StructuredExtractor,
     SubagentRunner,
 )
-from langchain_agent.application.review_service import ReviewService
-from langchain_agent.domain.batch.requests import (
+from agent_starter_demo.application.review_service import ReviewService
+from agent_starter_demo.domain.batch.requests import (
     BatchRequest,
     BatchResultItem,
     BatchResultStatus,
 )
-from langchain_agent.domain.evidence.confidence import (
+from agent_starter_demo.domain.evidence.confidence import (
     FieldConfidence,
     ReviewDecision,
     ReviewItem,
     ReviewVerdict,
 )
-from langchain_agent.domain.evidence.coverage import Coverage
-from langchain_agent.domain.extraction.schemas import (
+from agent_starter_demo.domain.evidence.coverage import Coverage
+from agent_starter_demo.domain.extraction.schemas import (
     DocumentKind,
     ExtractionAttempt,
     InvoiceExtraction,
     LineItem,
 )
-from langchain_agent.domain.orchestration.agents import (
+from agent_starter_demo.domain.orchestration.agents import (
     SubagentResult,
     SubagentTask,
 )
-from langchain_agent.domain.orchestration.failure import SubagentFailure
-from langchain_agent.domain.review.passes import PassKind, SelfReviewError
-from langchain_agent.domain.tools.errors import ErrorCategory
+from agent_starter_demo.domain.orchestration.failure import SubagentFailure
+from agent_starter_demo.domain.review.passes import PassKind, SelfReviewError
+from agent_starter_demo.domain.tools.errors import ErrorCategory
 
 # ----------------------------------------------------------------------
 # Fakes

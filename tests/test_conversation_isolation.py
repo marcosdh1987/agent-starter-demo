@@ -10,8 +10,8 @@ only exist when the graph itself checkpoints.
 - A threaded turn was stored twice: once by the checkpointer during the run,
   and again by the service appending the exchange afterwards (backlog B-02).
 
-Written against the *installed* shape, so it holds in every project
-``make init`` generates.
+Written against the graph ``build_graph`` actually compiles, so it holds
+whatever shape that graph has.
 """
 
 from __future__ import annotations
@@ -24,13 +24,13 @@ from unittest.mock import MagicMock, patch
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-from langchain_agent.agent import Agent
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.prompts.defaults import REFLECTION_SYSTEM_PROMPT
+from agent_starter_demo.agent import Agent
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.prompts.defaults import REFLECTION_SYSTEM_PROMPT
 
 _LLM_BINDINGS = (
-    "langchain_agent.infrastructure.graph.nodes.build_llm",
-    "langchain_agent.infrastructure.graph.builder.build_llm",
+    "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+    "agent_starter_demo.infrastructure.graph.builder.build_llm",
 )
 
 

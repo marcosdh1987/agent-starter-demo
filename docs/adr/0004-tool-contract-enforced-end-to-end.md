@@ -4,13 +4,13 @@
 - **Date:** 2026-08-22
 - **Deciders:** Marcos Soto
 - **Related:** `docs/adr/0003-stop-reason-driven-agent-loop.md`,
-  `docs/domain-patterns.md`, `docs/certification-map.md`
+  `docs/domain-patterns.md`
 
 ## Context
 
-An audit of this template against the Claude Certified Architect Domain 2
-material (tool schema design, structured error responses, tool distribution,
-MCP integration) found the theory modelled well and enforced weakly. The domain
+An audit of this template's tool layer (tool schema design, structured error
+responses, tool distribution, MCP integration) found the theory modelled well
+and enforced weakly. The domain
 layer held the right abstractions, each with tests; the running agent used
 almost none of them.
 

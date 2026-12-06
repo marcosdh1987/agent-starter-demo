@@ -16,8 +16,8 @@ import sys
 import uuid
 from pathlib import Path
 
-from langchain_agent.infrastructure.graph.builder import build_graph
-from langchain_agent.interface.cli.studio_doctor import factory_problem
+from agent_starter_demo.infrastructure.graph.builder import build_graph
+from agent_starter_demo.interface.cli.studio_doctor import factory_problem
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = REPO_ROOT / "langgraph.json"

@@ -2,7 +2,7 @@
 
 import pytest
 
-from langchain_agent.config import AgentConfig
+from agent_starter_demo.config import AgentConfig
 
 
 @pytest.fixture(autouse=True)
@@ -91,7 +91,7 @@ def test_unified_model_env_override(monkeypatch):
     monkeypatch.setenv("MODEL_NAME", "llama3.1")
     monkeypatch.setenv("EMBEDDING_PROVIDER", "google")
     monkeypatch.setenv("EMBEDDING_MODEL", "text-embedding-004")
-    monkeypatch.setenv("OLLAMA_BASE_URL", "http://192.168.0.10:11434")
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://192.168.1.70:11434")
 
     cfg = AgentConfig(_env_file=None)
 
@@ -99,7 +99,7 @@ def test_unified_model_env_override(monkeypatch):
     assert cfg.active_model_name == "llama3.1"
     assert cfg.active_embedding_provider == "google"
     assert cfg.active_embedding_model == "text-embedding-004"
-    assert cfg.ollama_base_url == "http://192.168.0.10:11434"
+    assert cfg.ollama_base_url == "http://192.168.1.70:11434"
 
 
 def test_model_core_alias_is_supported(monkeypatch):
@@ -158,7 +158,7 @@ def test_blank_optional_settings_are_treated_as_unset(monkeypatch):
     """`.env` files carry `MAX_TOKENS=` to document a setting without choosing one.
 
     Parsing that empty string as an integer used to crash at import time, which
-    turned a documentation habit into a broken project right after `make init`.
+    turned a documentation habit into a project broken on its first run.
     """
     monkeypatch.setenv("MAX_TOKENS", "")
     monkeypatch.setenv("MAX_RETRIES", "   ")
@@ -198,7 +198,7 @@ def test_the_safety_valve_defaults_are_generous(monkeypatch):
 
 
 def test_the_env_example_file_parses_into_a_config(monkeypatch):
-    """`make init` copies this file; a setting it cannot parse breaks day one."""
+    """This file is copied to `.env`; a setting it cannot parse breaks day one."""
     from pathlib import Path
 
     example = Path(__file__).resolve().parents[1] / ".env.example"
@@ -330,10 +330,10 @@ def test_a_bare_lmstudio_host_gains_the_openai_compatible_prefix(monkeypatch):
     Without the suffix the OpenAI client posts to /chat/completions and gets a
     404 whose message says nothing about the missing segment.
     """
-    monkeypatch.setenv("LMSTUDIO_BASE_URL", "http://192.168.0.223:1234")
+    monkeypatch.setenv("LMSTUDIO_BASE_URL", "http://192.168.1.50:1234")
     cfg = AgentConfig(_env_file=None)
 
-    assert cfg.lmstudio_base_url == "http://192.168.0.223:1234/v1"
+    assert cfg.lmstudio_base_url == "http://192.168.1.50:1234/v1"
 
 
 def test_an_lmstudio_url_that_already_has_a_path_is_left_alone(monkeypatch):

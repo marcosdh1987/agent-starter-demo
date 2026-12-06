@@ -3,7 +3,7 @@
 ## Engine overview
 
 Skill/adapter/agent projection is handled by a single declarative engine —
-`src/langchain_agent/skills_sync` — driven by the registry at
+`src/agent_starter_demo/skills_sync` — driven by the registry at
 `adapters/registry.toml`. **Adding a new AI tool is one `[[tool]]` entry** in that
 registry (plus a Jinja2 template under `adapters/templates/`); no Makefile edit is
 needed. The Makefile targets are thin wrappers:
@@ -21,8 +21,9 @@ needed. The Makefile targets are thin wrappers:
 
 This project supports these skill sources:
 
-- Internal/governed skills: `.github/skills/`, owned by the upstream governance
-  template and overwritten by `make template-sync`
+- Internal/governed skills: `.github/skills/`. If you adopt the optional
+  governance sync (`docs/template-sync.md`), this directory belongs to your
+  governance repository and is overwritten by `make template-sync`
 - Project-owned skills: `.github/skills-project/`, owned by this repository and
   never touched by `make template-sync` (see Project-owned skills below)
 - External ad-hoc skills (installed by CLI tools): `.agents/skills/` (fallback: `.agent/skills/`)
@@ -78,26 +79,32 @@ When a skill invokes a bundled script, point the agent at the **governed** path
 (`.github/skills/<name>/<script>`), never at a native copy — native views are torn
 down and rebuilt on every `make sync-skills`.
 
-Default internal skills bundled by template:
+Internal skills in `.github/skills/`:
 
-- `bootstrap_project`
 - `brainstorm_quick`
 - `create_domain_contract`
 - `create_mle_agent_package`
+- `create_repository_interface`
+- `create_use_case`
+- `execute_engineering_task`
 - `generate_e2e_tests`
 - `generate_implementation_docs`
-- `refactor_to_clean_architecture`
-- `validate_module_structure`
 - `generate_migration_plan`
 - `plan_and_execute_feature`
+- `refactor_to_clean_architecture`
 - `research_current_info`
+- `retrospective`
+- `systematic_debugging`
+- `validate_module_structure`
+- `verify_changes`
 
 ## Project-owned skills
 
-`make template-sync` overwrites `.github/skills/` with the upstream release, so
-a skill written for this repository and kept there is lost at the next sync.
-Skills this repository owns live in **`.github/skills-project/`** instead
-(ADR-0018):
+The optional governance sync (`make template-sync`, see
+`docs/template-sync.md`) overwrites `.github/skills/` with the release of the
+governance repository you point it at, so a skill written for this repository
+and kept there is lost at the next sync. Skills this repository owns live in
+**`.github/skills-project/`** instead (ADR-0018):
 
 - The directory is deliberately absent from `governance_paths` in
   `adapters/registry.toml`, the same carve-out that protects
@@ -107,8 +114,6 @@ Skills this repository owns live in **`.github/skills-project/`** instead
   under "Internal skills" in every adapter.
 - On a name collision a project skill wins over a governed one, as an
   internal skill wins over an external one.
-- `make init` rewrites the package name inside it, so its paths and imports
-  stay correct in a renamed project.
 - `tests/test_project_skills_ownership.py` runs the sync's own checkout step
   against a real Git repository and fails if a project skill would be
   touched, or if a governance path ever covers the directory.
@@ -117,7 +122,7 @@ Current project skills:
 
 | Skill | What it carries |
 |---|---|
-| `build_browser_agent` | How to build a browser-backed agent: when a browser is needed, enabling `WITH=browser`, threading, sessions, extraction, security, testing, proactive observation. Learned building `bot-notion-v1`; see `docs/browser-automation.md` |
+| `build_browser_agent` | How to build a browser-backed agent: when a browser is needed, enabling the capability (`make browser-install`), threading, sessions, extraction, security, testing, proactive observation. Learned in a production browser agent built from this template; see `docs/browser-automation.md` |
 
 ## Ideation routing: `brainstorm_quick` vs external `brainstorming`
 

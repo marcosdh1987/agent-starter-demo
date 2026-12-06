@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from langchain_agent.skills_sync.hashing import folder_hash
-from langchain_agent.skills_sync.manifest import read_manifest
+from agent_starter_demo.skills_sync.hashing import folder_hash
+from agent_starter_demo.skills_sync.manifest import read_manifest
 
 MANIFEST = Path(".agents/skills/.generated-manifest.tsv")
 

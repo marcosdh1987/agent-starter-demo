@@ -5,12 +5,11 @@
 - **Deciders:** Marcos Soto
 - **Related:** `docs/browser-automation.md`, ADR-0004 (tool contract), ADR-0013
   (proactive runtime), ADR-0014 (runtime skills), ADR-0016 (usage levels),
-  ADR-0018 (project-owned skills), `bot-notion-v1` ADR-0004 and
-  `memory/learnings.md` there
+  ADR-0018 (project-owned skills)
 
 ## Context
 
-`bot-notion-v1`, an agent built from this template, operates a Notion guest
+A production browser agent built from this template operates a Notion guest
 account through Playwright because the account is paywalled on the API. It
 proved a set of practices worth keeping (zero stored credentials, manual
 sign-in into a profile outside the repository, semantic selectors, typed
@@ -105,9 +104,9 @@ not imported and not described to the model.
 
 ## Alternatives considered
 
-- **Port `bot-notion-v1`'s `SequentialToolNode`.** Fixes the graph only; the
-  API and Studio still need their own fixes, and every blueprint would need
-  the replacement node, which changes their behaviour.
+- **Port the production agent's `SequentialToolNode`.** Fixes the graph only;
+  the API and Studio still need their own fixes, and every blueprint would
+  need the replacement node, which changes their behaviour.
 - **A generic browser agent (click, type, navigate tools).** A model driving a
   browser step by step is slow, expensive, nondeterministic and hard to
   secure. The template ships observation; actions are site-specific tools a

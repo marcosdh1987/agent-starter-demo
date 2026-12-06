@@ -3,16 +3,15 @@
 - **Status:** Accepted
 - **Date:** 2026-07-30
 - **Deciders:** Marcos Soto
-- **Related:** `docs/superpowers/specs/2026-07-30-certification-alignment-design.md`,
-  `docs/certification-map.md`, `.github/domain-boundaries.md`
+- **Related:** `.github/domain-boundaries.md`
 
 ## Context
 
-This template is the study laboratory for the Claude Certified Architect —
-Foundations certification. The exam names Anthropic primitives directly:
-`stop_reason`, `tool_choice: "any"`, MCP `isError`, Message Batches `custom_id`.
-LangChain abstracts each of these and renames it, so a learner who only ever sees
-the abstraction cannot recognize the vocabulary the exam uses.
+The Anthropic API names its primitives directly: `stop_reason`,
+`tool_choice: "any"`, MCP `isError`, Message Batches `custom_id`. LangChain
+abstracts each of these and renames it, so a reader who only ever sees the
+abstraction cannot recognize the vocabulary the provider's own documentation
+uses, or map a LangChain behaviour back to the API call underneath it.
 
 Until now Claude was reachable only through Bedrock (`langchain-aws`), which adds an
 AWS credential requirement and an `anthropic.`-prefixed model-id scheme on top of
@@ -56,8 +55,8 @@ Three supporting changes follow from it:
 
 ## Consequences
 
-Easier: teaching artifacts can show the Anthropic-native primitive and its
-LangChain/LangGraph equivalent side by side, and a learner can run Claude with only
+Easier: documentation and examples can show the Anthropic-native primitive and its
+LangChain/LangGraph equivalent side by side, and a reader can run Claude with only
 `ANTHROPIC_API_KEY` set. The catalog now carries provider-drift knowledge that was
 previously implicit, which is the right home for it — it is a domain fact about the
 model, not a detail of the factory.
@@ -75,9 +74,9 @@ Five packages changed in total, not the nine a 1.5.x pin would have moved.
 
 ## Alternatives considered
 
-- **LangChain-only teaching, no native SDK.** Rejected: leaves the learner unable to
-  recognize `stop_reason` or `tool_choice` by name, which is what the exam asks
-  about.
+- **LangChain only, no native SDK.** Rejected: leaves the reader unable to
+  recognize `stop_reason` or `tool_choice` by name, which is how the Anthropic
+  API documents them.
 - **A separate native-SDK appendix, parallel to the LangChain notebooks.** Rejected:
   duplicates effort and hides the mapping between the two, which is the thing
   actually worth learning.

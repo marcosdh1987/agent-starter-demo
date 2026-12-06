@@ -1,13 +1,12 @@
 # Build an agent with your own tools
 
 From a fresh clone to an agent that answers with a tool you wrote, in six
-steps. Everything on this page was run as written: a project generated with
-`TYPE=tool_loop`, the files below added to it, its quality gate green, and the
+steps. The walkthrough was run as written on the tool-loop graph this
+repository ships: the files below added to it, its quality gate green, and the
 agent answering from the CLI, from Python and over HTTP against a local model.
 
 The example is deliberately small: two tools over a folder of Markdown notes.
-The shape is the same one the agents built on this template use for a real
-integration (a typed tool module, settings in `config.py`, one line to
+The shape is the same one a real integration uses (a typed tool module, settings in `config.py`, one line to
 register it), so swap "a folder of notes" for your API, database or browser
 session and the steps do not change.
 
@@ -15,16 +14,16 @@ If you want to connect tools that already exist somewhere else, you may not
 need this page at all: an MCP server is three settings (see
 [Tools that already exist](#tools-that-already-exist)).
 
-## 1. Create the project
+## 1. Set up the project
 
 ```bash
-git clone git@github.com:<you>/my-agent.git && cd my-agent
-make init NAME=my_agent TYPE=tool_loop
+git clone <this-repository-url> agent-starter-demo && cd agent-starter-demo
+make install
+make check
 ```
 
-`tool_loop` is the right shape for most agents with tools. `make init` renames
-the package to `my_agent`, installs it and runs the full gate, so you start
-from green.
+`make check` is the read-only quality gate; run it first so you start from
+green. The package is `agent_starter_demo`; the paths below use that name.
 
 ## 2. Configure a model
 
@@ -51,7 +50,7 @@ Check it before going further: `make run-question`.
 ## 3. Write the tool
 
 Tools reach outside the process, so they live in infrastructure. Create
-`src/my_agent/infrastructure/tools/notes.py`:
+`src/agent_starter_demo/infrastructure/tools/notes.py`:
 
 ```python
 """Tools over a directory of plain-text notes."""
@@ -63,8 +62,8 @@ from pathlib import Path
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
-from my_agent.domain.tools.catalog import ToolDescriptor
-from my_agent.domain.tools.errors import ErrorCategory, ToolResultEnvelope
+from agent_starter_demo.domain.tools.catalog import ToolDescriptor
+from agent_starter_demo.domain.tools.errors import ErrorCategory, ToolResultEnvelope
 
 SEARCH_NOTES = ToolDescriptor(
     name="search_notes",
@@ -158,7 +157,7 @@ safety net guess.
 
 ## 4. Give it a setting and register it
 
-Add the setting to `AgentConfig` in `src/my_agent/config.py`:
+Add the setting to `AgentConfig` in `src/agent_starter_demo/config.py`:
 
 ```python
     notes_dir: str = Field(
@@ -169,10 +168,10 @@ Add the setting to `AgentConfig` in `src/my_agent/config.py`:
 ```
 
 Then list the tool in the one place the agent's own tools are listed,
-`build_local_tools` in `src/my_agent/infrastructure/tools/providers.py`:
+`build_local_tools` in `src/agent_starter_demo/infrastructure/tools/providers.py`:
 
 ```python
-from my_agent.infrastructure.tools.notes import build_notes_tools
+from agent_starter_demo.infrastructure.tools.notes import build_notes_tools
 
 
 def build_local_tools(config: AgentConfig | None = None) -> ToolList:
@@ -187,7 +186,7 @@ place to keep in sync. Remove the Wikipedia tool here if your agent should not
 have it; keep it by returning both.
 
 Finally, tell the model what its job is, in
-`src/my_agent/domain/prompts/defaults.py`. Replace the Wikipedia instruction
+`src/agent_starter_demo/domain/prompts/defaults.py`. Replace the Wikipedia instruction
 in `SYSTEM_PROMPT` with one about your tools:
 
 ```text
@@ -205,9 +204,9 @@ a tool:
 
 import json
 
-from my_agent.config import AgentConfig
-from my_agent.infrastructure.tools.notes import build_notes_tools
-from my_agent.infrastructure.tools.providers import build_local_tools
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.infrastructure.tools.notes import build_notes_tools
+from agent_starter_demo.infrastructure.tools.providers import build_local_tools
 
 
 def _tools(tmp_path):
@@ -283,15 +282,14 @@ curl -s -X POST localhost:8008/chat -H 'Content-Type: application/json' \
 From Python it is the same agent:
 
 ```python
-from my_agent import Agent
+from agent_starter_demo import Agent
 
 answer = Agent().run("Who coordinates the office move?")
 print(answer, answer.escalated)
 ```
 
-To see what the model did, step by step and offline, create the project with
-`WITH=inspector`; then set `INSPECTOR_ENABLED=true`, run a question, and
-`make inspector`.
+To see what the model did, step by step and offline, set
+`INSPECTOR_ENABLED=true`, run a question, and `make inspector`.
 
 ## Growing from here
 
@@ -305,8 +303,8 @@ level each belongs to.
 | Another program to call one operation directly, without a sentence | Register a capability in `build_capability_registry` in `agent.py` | `docs/agent-network.md` |
 | Conversations that survive a restart | `CHECKPOINTER=sqlite`, `CHECKPOINTER_PATH=...`, `uv sync --extra sqlite` | `docs/usage-levels.md` |
 | A different toolset per request or per entry point (read-only API, read-write CLI) | Build the list yourself and pass it: `Agent(config=config, tools=[...])`. Explicit tools always win over `build_local_tools` | `interface/cli/main.py` |
-| Several jobs in one agent, each with its own tools and instructions | Runtime skills (`make init ... WITH=skills`) | `docs/runtime-skills.md` |
-| A tool that reads a website through a real browser (JavaScript-rendered, behind a sign-in) | Browser automation (`make init ... WITH=browser`), then add `*shared_browser_toolkit().tools` to `build_local_tools` | `docs/browser-automation.md` |
+| Several jobs in one agent, each with its own tools and instructions | Runtime skills (included; compose them as `examples/skills_agent.py` does) | `docs/runtime-skills.md` |
+| A tool that reads a website through a real browser (JavaScript-rendered, behind a sign-in) | Browser automation (`make browser-install`), then add `*shared_browser_toolkit().tools` to `build_local_tools` | `docs/browser-automation.md` |
 | Your agent's name on the network | `AGENT_NAME`, `AGENT_SLUG`, `AGENT_DESCRIPTION` in `.env` | `docs/agent-network.md` |
 
 ## Tools that already exist

@@ -12,11 +12,11 @@ import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
-from langchain_agent.agent import Agent
-from langchain_agent.application.agent_service import AgentService
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.service_contract import CapabilitySpec
-from langchain_agent.domain.tools.errors import ErrorCategory, ToolResultEnvelope
+from agent_starter_demo.agent import Agent
+from agent_starter_demo.application.agent_service import AgentService
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.service_contract import CapabilitySpec
+from agent_starter_demo.domain.tools.errors import ErrorCategory, ToolResultEnvelope
 
 
 class _SilentTracer:
@@ -39,7 +39,7 @@ def agent():
         agent_description="Trello operations for the agent network.",
     )
 
-    with patch("langchain_agent.agent.build_graph", return_value=graph):
+    with patch("agent_starter_demo.agent.build_graph", return_value=graph):
         built = Agent(
             config=config,
             service=AgentService(
@@ -78,8 +78,8 @@ def agent():
 
 @pytest.fixture
 def client(agent):
-    from langchain_agent.interface.api import app as api_module
-    from langchain_agent.interface.api.app import app
+    from agent_starter_demo.interface.api import app as api_module
+    from agent_starter_demo.interface.api.app import app
 
     previous_agent, previous_config = api_module._agent, api_module._config
     api_module._agent = agent
@@ -251,8 +251,8 @@ class TestInvoke:
 
     def test_the_endpoint_is_503_before_the_agent_is_initialised(self):
         """The status a load balancer acts on, not a 500."""
-        from langchain_agent.interface.api import app as api_module
-        from langchain_agent.interface.api.app import app
+        from agent_starter_demo.interface.api import app as api_module
+        from agent_starter_demo.interface.api.app import app
 
         previous = api_module._agent
         api_module._agent = None

@@ -6,17 +6,17 @@ from unittest.mock import MagicMock, patch
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
-from langchain_agent.agent import Agent
-from langchain_agent.application.agent_service import AgentService
-from langchain_agent.application.capability_service import CapabilityRegistry
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.service_contract import (
+from agent_starter_demo.agent import Agent
+from agent_starter_demo.application.agent_service import AgentService
+from agent_starter_demo.application.capability_service import CapabilityRegistry
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.service_contract import (
     CapabilityRequest,
     CapabilitySpec,
     UnknownCapabilityError,
 )
-from langchain_agent.domain.tools.errors import ResultStatus, ToolResultEnvelope
-from langchain_agent.infrastructure.observability import build_run_config
+from agent_starter_demo.domain.tools.errors import ResultStatus, ToolResultEnvelope
+from agent_starter_demo.infrastructure.observability import build_run_config
 
 
 class _StubTracer:
@@ -59,7 +59,7 @@ def config():
 class TestAgent:
     @pytest.fixture(autouse=True)
     def patch_build_graph(self, mock_graph):
-        with patch("langchain_agent.agent.build_graph", return_value=mock_graph):
+        with patch("agent_starter_demo.agent.build_graph", return_value=mock_graph):
             yield mock_graph
 
     def test_run_returns_last_message_content(self, config, mock_graph):
@@ -117,7 +117,7 @@ class TestAgent:
         assert result is None
 
     # Tracing is now injected through the Tracer port rather than patched at
-    # module level, so these no longer reach into langchain_agent.agent.
+    # module level, so these no longer reach into agent_starter_demo.agent.
 
     def test_run_passes_tracing_config_when_the_tracer_provides_one(
         self, config, mock_graph
@@ -169,7 +169,7 @@ class TestTheServiceContract:
 
     @pytest.fixture(autouse=True)
     def patch_build_graph(self, mock_graph):
-        with patch("langchain_agent.agent.build_graph", return_value=mock_graph):
+        with patch("agent_starter_demo.agent.build_graph", return_value=mock_graph):
             yield mock_graph
 
     def test_a_default_agent_already_offers_a_capability(self, config, mock_graph):
@@ -243,7 +243,7 @@ class TestTheServiceContract:
 
 
 _HAS_INSPECTOR = (
-    importlib.util.find_spec("langchain_agent.infrastructure.inspector") is not None
+    importlib.util.find_spec("agent_starter_demo.infrastructure.inspector") is not None
 )
 
 
@@ -253,13 +253,13 @@ class TestTheInspectorSeam:
     These build the real graph with only the chat model scripted, because the
     claim under test is the composition root's wiring, not the recorder.
 
-    The inspector is an optional feature of a generated project
-    (`make init WITH=inspector`), so the tests that need it skip without it.
+    The inspector is an optional package that can be deleted as a unit, so the
+    tests that need it skip when it is not importable.
     """
 
     _LLM_BINDINGS = (
-        "langchain_agent.infrastructure.graph.nodes.build_llm",
-        "langchain_agent.infrastructure.graph.builder.build_llm",
+        "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+        "agent_starter_demo.infrastructure.graph.builder.build_llm",
     )
 
     @pytest.fixture
@@ -300,19 +300,19 @@ class TestTheInspectorSeam:
     def test_enabling_an_inspector_that_is_not_installed_says_so(
         self, scripted_llm, monkeypatch
     ):
-        """A project created without the feature must fail with a way out."""
+        """A checkout without the inspector package must fail with a way out."""
         import sys
 
         monkeypatch.setitem(
-            sys.modules, "langchain_agent.infrastructure.inspector", None
+            sys.modules, "agent_starter_demo.infrastructure.inspector", None
         )
 
         with pytest.raises(RuntimeError, match="does not include the inspector"):
             Agent(config=self._config(inspector_enabled=True))
 
-    @pytest.mark.skipif(not _HAS_INSPECTOR, reason="created without the inspector")
+    @pytest.mark.skipif(not _HAS_INSPECTOR, reason="the inspector is not installed")
     def test_with_the_inspector_on_a_run_is_recorded(self, scripted_llm, tmp_path):
-        from langchain_agent.infrastructure.inspector import (
+        from agent_starter_demo.infrastructure.inspector import (
             JsonlRunStore,
             RecordingGraphRunner,
         )
@@ -332,10 +332,10 @@ class TestTheInspectorSeam:
         assert events[0].session_id == agent._session_id
         assert events[-1].event_type.value == "run_completed"
 
-    @pytest.mark.skipif(not _HAS_INSPECTOR, reason="created without the inspector")
+    @pytest.mark.skipif(not _HAS_INSPECTOR, reason="the inspector is not installed")
     def test_reading_history_is_not_recorded_as_a_run(self, scripted_llm, tmp_path):
         """The conversation store keeps the bare graph on purpose."""
-        from langchain_agent.infrastructure.inspector import JsonlRunStore
+        from agent_starter_demo.infrastructure.inspector import JsonlRunStore
 
         agent = Agent(
             config=self._config(inspector_enabled=True, inspector_dir=str(tmp_path))

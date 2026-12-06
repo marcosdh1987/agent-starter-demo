@@ -7,7 +7,7 @@
 set -euo pipefail
 
 cat <<'EOF'
-[ml-langchain-agent] Working loop: Ground -> Plan -> Delegate -> Verify -> Compound.
+[agent-starter-demo] Working loop: Ground -> Plan -> Delegate -> Verify -> Compound.
 - Read memory/context.md and memory/learnings.md before starting.
 - Plan multi-step work (/plan); delegate independent work in parallel (/orchestrate).
 - Verify with /verify (make check); record decisions with /adr and learnings with /retro.

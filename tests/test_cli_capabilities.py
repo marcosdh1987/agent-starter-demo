@@ -10,14 +10,14 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from langchain_agent.domain.service_contract import (
+from agent_starter_demo.domain.service_contract import (
     CapabilityArgumentError,
     CapabilitySpec,
     ServiceManifest,
     UnknownCapabilityError,
 )
-from langchain_agent.domain.tools.errors import ErrorCategory, ToolResultEnvelope
-from langchain_agent.interface.cli.main import build_parser, main
+from agent_starter_demo.domain.tools.errors import ErrorCategory, ToolResultEnvelope
+from agent_starter_demo.interface.cli.main import build_parser, main
 
 MANIFEST = ServiceManifest(
     name="trello-agent",
@@ -39,9 +39,9 @@ def fake_agent():
 
     with (
         patch(
-            "langchain_agent.interface.cli.main.Agent", return_value=agent
+            "agent_starter_demo.interface.cli.main.Agent", return_value=agent
         ) as constructor,
-        patch("langchain_agent.interface.cli.main.load_tools", return_value=[]),
+        patch("agent_starter_demo.interface.cli.main.load_tools", return_value=[]),
     ):
         agent.constructor = constructor
         yield agent
@@ -84,7 +84,7 @@ class TestListCapabilities:
 
     def test_it_does_not_pay_for_tool_loading(self, fake_agent, monkeypatch, capsys):
         """Printing a list of names must not trigger an MCP round trip."""
-        with patch("langchain_agent.interface.cli.main.load_tools") as load:
+        with patch("agent_starter_demo.interface.cli.main.load_tools") as load:
             _run(["--list-capabilities"], monkeypatch)
 
         load.assert_not_called()
@@ -189,7 +189,7 @@ class TestTheServerEntryPoint:
         monkeypatch.setenv("API_HOST", "127.0.0.1")
         monkeypatch.setenv("API_PORT", "9100")
 
-        from langchain_agent.interface.api import server
+        from agent_starter_demo.interface.api import server
 
         with patch.object(server, "uvicorn") as uvicorn_module:
             server.main()
@@ -199,10 +199,10 @@ class TestTheServerEntryPoint:
         )
 
     def test_it_addresses_the_app_the_makefile_and_dockerfile_do(self):
-        assert server_import_string() == "langchain_agent.interface.api.app:app"
+        assert server_import_string() == "agent_starter_demo.interface.api.app:app"
 
 
 def server_import_string() -> str:
-    from langchain_agent.interface.api.server import APP_IMPORT_STRING
+    from agent_starter_demo.interface.api.server import APP_IMPORT_STRING
 
     return APP_IMPORT_STRING

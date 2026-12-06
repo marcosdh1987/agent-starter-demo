@@ -31,7 +31,7 @@ later is a migration and a political argument; keeping it out is free.
 ## Decision
 
 We will build an `AI Delivery Observatory` as a bounded context in
-`observability/`, outside `src/langchain_agent/`, that emits exactly one
+`observability/`, outside `src/agent_starter_demo/`, that emits exactly one
 telemetry scope: `development`.
 
 1. **The unit of measurement is a declared `DevelopmentWorkUnit`** — an

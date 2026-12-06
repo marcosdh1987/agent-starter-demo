@@ -2,11 +2,11 @@
 
 import pytest
 
-from langchain_agent.domain.policy.disambiguation import (
+from agent_starter_demo.domain.policy.disambiguation import (
     needs_more_identifiers,
     request_identifiers,
 )
-from langchain_agent.domain.policy.escalation import (
+from agent_starter_demo.domain.policy.escalation import (
     UNRELIABLE_PROXIES,
     EscalationDecision,
     EscalationTrigger,
@@ -14,7 +14,7 @@ from langchain_agent.domain.policy.escalation import (
     evaluate_escalation,
     is_reliable_trigger,
 )
-from langchain_agent.domain.policy.preconditions import (
+from agent_starter_demo.domain.policy.preconditions import (
     HookDecision,
     HookOutcome,
     PolicyEngine,
@@ -46,7 +46,7 @@ def _engine(**kwargs) -> PolicyEngine:
 
 
 def test_a_refund_is_blocked_until_the_customer_is_verified():
-    """The exam's canonical case: prompts guide, preconditions guarantee."""
+    """The canonical case: prompts guide, preconditions guarantee."""
     decision = _engine().decide("process_refund", {"amount": 50.0}, [])
 
     assert decision.outcome is HookOutcome.DENY

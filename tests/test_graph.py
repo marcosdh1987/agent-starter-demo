@@ -2,17 +2,18 @@
 
 The LLM calls are fully mocked so no OpenAI API key is required.
 
-These tests travel to every project `make init` generates, and that project
-installs *one* of three blueprint shapes. Two consequences shape this file:
+These tests are written against whatever graph `build_graph` compiles, not
+against one fixed shape. Two consequences shape this file:
 
 - **Not every test applies to every shape.** A test that drives tool calls is
-  not failing in a `minimal` project; it does not apply there. The markers
-  below skip on capability, read from the graph that is actually installed,
-  rather than assuming the shape this template happens to ship.
-- **`build_llm` is not bound in one place.** `reflection` and `tool_loop`
-  build their nodes through `graph.nodes`; `minimal` imports `build_llm` into
-  its own builder module. Patching only one of those bindings passes on two
-  shapes and makes a real network call on the third — use `patched_llm`.
+  not failing on a graph without a tool node; it does not apply there. The
+  markers below skip on capability, read from the graph that is actually
+  installed, rather than assuming the shape this repository ships.
+- **`build_llm` is not bound in one place.** A graph that builds its nodes
+  through `graph.nodes` binds it there; a builder that makes its own model
+  call imports `build_llm` into the builder module. Patching only one of those
+  bindings passes on one shape and makes a real network call on the other —
+  use `patched_llm`.
 """
 
 from contextlib import ExitStack, contextmanager
@@ -21,15 +22,15 @@ from unittest.mock import MagicMock, patch
 import pytest
 from langchain_core.messages import AIMessage
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.infrastructure.graph.builder import build_graph
-from langchain_agent.infrastructure.graph.state import AgentState
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.infrastructure.graph.builder import build_graph
+from agent_starter_demo.infrastructure.graph.state import AgentState
 
 # Every module that may hold a `build_llm` binding for the installed shape.
 # Missing ones are skipped: a shape binds it in exactly one of these.
 _LLM_BINDINGS = (
-    "langchain_agent.infrastructure.graph.nodes.build_llm",
-    "langchain_agent.infrastructure.graph.builder.build_llm",
+    "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+    "agent_starter_demo.infrastructure.graph.builder.build_llm",
 )
 
 
@@ -49,7 +50,7 @@ def patched_llm(mock_llm):
 
 
 def _installed_graph_nodes() -> frozenset[str]:
-    """Which nodes the graph this project installed actually has."""
+    """Which nodes the graph `build_graph` compiles actually has."""
     config = AgentConfig(openai_api_key="test-key")
     return frozenset(build_graph(config, []).get_graph().nodes)
 
@@ -58,11 +59,11 @@ GRAPH_NODES = _installed_graph_nodes()
 
 requires_tools = pytest.mark.skipif(
     "tools" not in GRAPH_NODES,
-    reason="this graph shape has no tool node (the `minimal` blueprint)",
+    reason="this graph shape has no tool node",
 )
 requires_resume_loop = pytest.mark.skipif(
     "llm_call" not in GRAPH_NODES,
-    reason="this graph shape cannot loop back on itself (the `minimal` blueprint)",
+    reason="this graph shape cannot loop back on itself",
 )
 
 
@@ -102,7 +103,7 @@ class TestBuildGraph:
         mock_llm = MagicMock()
         mock_llm.bind_tools.return_value = mock_llm
         with patched_llm(mock_llm):
-            from langchain_agent.infrastructure.graph.builder import build_graph
+            from agent_starter_demo.infrastructure.graph.builder import build_graph
 
             graph = build_graph(base_config)
             # Compiled graph should be invokable
@@ -126,7 +127,7 @@ class TestBuildGraph:
 
             from langchain_core.messages import HumanMessage
 
-            from langchain_agent.infrastructure.graph.builder import build_graph
+            from agent_starter_demo.infrastructure.graph.builder import build_graph
 
             graph = build_graph(base_config)
             result = graph.invoke(
@@ -153,15 +154,15 @@ class TestBuildGraph:
         from langchain_core.messages import HumanMessage
         from langchain_core.tools import tool as tool_decorator
 
-        from langchain_agent.domain.policy.preconditions import (
+        from agent_starter_demo.domain.policy.preconditions import (
             PolicyEngine,
             Precondition,
         )
-        from langchain_agent.domain.tools.errors import (
+        from agent_starter_demo.domain.tools.errors import (
             ErrorCategory,
             ToolResultEnvelope,
         )
-        from langchain_agent.infrastructure.graph.builder import build_graph
+        from agent_starter_demo.infrastructure.graph.builder import build_graph
 
         ran: list[str] = []
 
@@ -231,7 +232,7 @@ class TestBuildGraph:
         from langchain_core.messages import HumanMessage
         from langchain_core.tools import tool as tool_decorator
 
-        from langchain_agent.infrastructure.graph.builder import build_graph
+        from agent_starter_demo.infrastructure.graph.builder import build_graph
 
         ran: list[str] = []
 
@@ -287,7 +288,7 @@ class TestBuildGraph:
         """
         from langchain_core.messages import HumanMessage
 
-        from langchain_agent.infrastructure.graph.builder import build_graph
+        from agent_starter_demo.infrastructure.graph.builder import build_graph
 
         mock_llm = MagicMock()
         mock_llm.bind_tools.return_value = mock_llm
@@ -329,7 +330,7 @@ class TestBuildGraph:
         from langchain_core.tools import tool as tool_decorator
         from langgraph.checkpoint.memory import MemorySaver
 
-        from langchain_agent.infrastructure.graph.builder import build_graph
+        from agent_starter_demo.infrastructure.graph.builder import build_graph
 
         @tool_decorator
         def look(query: str) -> str:
@@ -338,9 +339,9 @@ class TestBuildGraph:
 
         # One tool call, then an answer, then a verdict if the shape asks for
         # one. Scoped to the *turn* rather than to a modulo of the total call
-        # count: `reflection` spends three calls per turn and `tool_loop` two,
-        # so a fixed period desynchronises on whichever shape it was not
-        # written for. Fresh message objects each time: `add_messages` keys on
+        # count: a reflection loop spends three calls per turn and a plain tool
+        # loop two, so a fixed period desynchronises on whichever shape it was
+        # not written for. Fresh message objects each time: `add_messages` keys on
         # message id, so reusing one instance across turns replaces rather
         # than appends.
         calls_this_turn = 0
@@ -399,7 +400,7 @@ class TestBuildGraph:
         mock_llm = MagicMock()
         mock_llm.bind_tools.return_value = mock_llm
         with patched_llm(mock_llm):
-            from langchain_agent.infrastructure.graph.builder import build_graph
+            from agent_starter_demo.infrastructure.graph.builder import build_graph
 
             graph = build_graph(None)
             assert graph is not None
@@ -412,7 +413,7 @@ class TestBuildGraph:
 
 class TestToolChoice:
     def _bind_tools_kwargs(self, config, **build_kwargs):
-        from langchain_agent.infrastructure.graph.nodes import _build_nodes
+        from agent_starter_demo.infrastructure.graph.nodes import _build_nodes
 
         mock_llm = MagicMock()
         mock_llm.bind_tools.return_value = mock_llm
@@ -426,7 +427,7 @@ class TestToolChoice:
         assert "tool_choice" not in call.kwargs
 
     def test_a_forced_choice_reaches_bind_tools_in_openai_format(self, base_config):
-        from langchain_agent.domain.tools.choice import ToolChoice
+        from agent_starter_demo.domain.tools.choice import ToolChoice
 
         call = self._bind_tools_kwargs(
             base_config, tool_choice=ToolChoice.forced("wikipedia")
@@ -438,7 +439,7 @@ class TestToolChoice:
         }
 
     def test_anthropic_gets_the_anthropic_wire_format(self):
-        from langchain_agent.domain.tools.choice import ToolChoice
+        from agent_starter_demo.domain.tools.choice import ToolChoice
 
         config = AgentConfig(model_provider="anthropic", anthropic_api_key="k")
         call = self._bind_tools_kwargs(config, tool_choice=ToolChoice.any_tool())
@@ -447,7 +448,7 @@ class TestToolChoice:
 
     def test_google_gets_a_function_calling_config(self):
         """Gemini rejects OpenAI's shape outright rather than ignoring it."""
-        from langchain_agent.domain.tools.choice import ToolChoice
+        from agent_starter_demo.domain.tools.choice import ToolChoice
 
         config = AgentConfig(model_provider="google", google_api_key="k")
         call = self._bind_tools_kwargs(
@@ -465,8 +466,8 @@ class TestToolChoice:
         """Pin the shape against the installed adapter, not against our guess."""
         from langchain_google_genai import _function_utils
 
-        from langchain_agent.domain.tools.choice import ToolChoice
-        from langchain_agent.infrastructure.graph.nodes import _serialize_tool_choice
+        from agent_starter_demo.domain.tools.choice import ToolChoice
+        from agent_starter_demo.infrastructure.graph.nodes import _serialize_tool_choice
 
         serialized = _serialize_tool_choice(ToolChoice.forced("wikipedia"), "google")
 
@@ -475,7 +476,7 @@ class TestToolChoice:
 
     def test_a_provider_that_ignores_tool_choice_is_refused_loudly(self):
         """Ollama's bind_tools discards tool_choice; silence would drop the guarantee."""
-        from langchain_agent.domain.tools.choice import ToolChoice
+        from agent_starter_demo.domain.tools.choice import ToolChoice
 
         config = AgentConfig(model_provider="ollama")
 
@@ -487,7 +488,7 @@ class TestToolChoice:
 
     def test_lmstudio_gets_the_openai_bare_string_for_any(self):
         """LM Studio honours the string forms; ANY is the one that guarantees a call."""
-        from langchain_agent.domain.tools.choice import ToolChoice
+        from agent_starter_demo.domain.tools.choice import ToolChoice
 
         call = self._bind_tools_kwargs(
             self._lmstudio_config(), tool_choice=ToolChoice.any_tool()
@@ -496,7 +497,7 @@ class TestToolChoice:
         assert call.kwargs["tool_choice"] == "required"
 
     def test_lmstudio_gets_the_openai_bare_string_for_auto(self):
-        from langchain_agent.domain.tools.choice import ToolChoice
+        from agent_starter_demo.domain.tools.choice import ToolChoice
 
         call = self._bind_tools_kwargs(
             self._lmstudio_config(), tool_choice=ToolChoice.auto()
@@ -512,7 +513,7 @@ class TestToolChoice:
         ANY would be tempting and wrong -- ANY guarantees *a* tool call, not
         *this* one -- so the refusal happens here, before the request.
         """
-        from langchain_agent.domain.tools.choice import ToolChoice
+        from agent_starter_demo.domain.tools.choice import ToolChoice
 
         with pytest.raises(ValueError, match="only auto/required/none"):
             self._bind_tools_kwargs(
@@ -538,12 +539,12 @@ class TestToolNodeErrorContract:
         from langgraph.graph import END, START, MessagesState, StateGraph
         from langgraph.prebuilt import ToolNode
 
-        from langchain_agent.domain.tools.errors import (
+        from agent_starter_demo.domain.tools.errors import (
             ErrorCategory,
             ResultStatus,
             ToolResultEnvelope,
         )
-        from langchain_agent.infrastructure.graph.nodes import (
+        from agent_starter_demo.infrastructure.graph.nodes import (
             _tool_exception_to_envelope,
         )
 
@@ -575,11 +576,11 @@ class TestToolNodeErrorContract:
         assert "TimeoutError" in envelope.message
 
     def test_a_permission_error_is_not_marked_retryable(self):
-        from langchain_agent.domain.tools.errors import (
+        from agent_starter_demo.domain.tools.errors import (
             ErrorCategory,
             ToolResultEnvelope,
         )
-        from langchain_agent.infrastructure.graph.nodes import (
+        from agent_starter_demo.infrastructure.graph.nodes import (
             _tool_exception_to_envelope,
         )
 
@@ -607,7 +608,7 @@ class TestRoutingFunctions:
             yield
 
     def _get_routing_fns(self, config):
-        from langchain_agent.infrastructure.graph.nodes import _build_nodes
+        from agent_starter_demo.infrastructure.graph.nodes import _build_nodes
 
         *_, route_after_llm, route_after_reflect = _build_nodes(config)
         return route_after_llm, route_after_reflect
@@ -679,7 +680,7 @@ class TestRoutingFunctions:
         `finish_reason: "length"`, which clients treat as "ask it to continue" —
         so a well-behaved client retries a refusal instead of surfacing it.
         """
-        from langchain_agent.infrastructure.graph.nodes import _build_nodes
+        from agent_starter_demo.infrastructure.graph.nodes import _build_nodes
 
         config = AgentConfig(openai_api_key="test-key", max_tool_calls=2)
         mock_llm = MagicMock()
@@ -765,7 +766,7 @@ class TestRoutingFunctions:
         remaining iterations and ends the run flagged as truncated, even though
         the first answer was complete.
         """
-        from langchain_agent.infrastructure.graph.nodes import _build_nodes
+        from agent_starter_demo.infrastructure.graph.nodes import _build_nodes
 
         mock_llm = MagicMock()
         mock_llm.bind_tools.return_value = mock_llm

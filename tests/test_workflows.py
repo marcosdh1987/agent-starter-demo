@@ -12,7 +12,7 @@ from datetime import datetime
 import pytest
 from pydantic import ValidationError
 
-from langchain_agent.domain.workflows import (
+from agent_starter_demo.domain.workflows import (
     WorkflowAuditEvent,
     WorkflowInput,
     WorkflowResult,

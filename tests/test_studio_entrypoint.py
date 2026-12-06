@@ -20,14 +20,14 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.infrastructure.graph import studio
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.infrastructure.graph import studio
 
 # Every module that may hold a `build_llm` binding for the installed shape; the
 # same list as `tests/test_graph.py::patched_llm`, so no build reaches a model.
 _LLM_BINDINGS = (
-    "langchain_agent.infrastructure.graph.nodes.build_llm",
-    "langchain_agent.infrastructure.graph.builder.build_llm",
+    "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+    "agent_starter_demo.infrastructure.graph.builder.build_llm",
 )
 
 

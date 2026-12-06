@@ -83,8 +83,8 @@ blocking I/O such as provider-client construction or a Langfuse prompt fetch.
   starlette 0.52 → 1.x for FastAPI too. Rejected until the LangGraph and
   FastAPI stacks are upgraded together.
 - **Shrinking `build_graph` to two parameters.** It would break the composition
-  root's keyword contract across all three blueprints (ADR-0004,
-  `blueprints/README.md`) for one consumer's benefit.
+  root's keyword contract across all three blueprints (ADR-0004) for one
+  consumer's benefit.
 - **A synchronous zero-arg factory.** The server calls it on its event loop for
   every request, so building there trips `blockbuster` and the slow-load
   warning. Building at import time instead couples import to the network.

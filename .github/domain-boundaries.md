@@ -13,7 +13,7 @@ This document defines module and data boundaries for consistent generation.
 - `src/`: production code only.
 - `tests/`: automated tests.
 - `notebooks/`: exploratory work and prototyping.
-- `src/langchain_agent/skills_sync/`: repository tooling, not product code. It is
+- `src/agent_starter_demo/skills_sync/`: repository tooling, not product code. It is
   excluded from the wheel, from coverage, and from the layering rules below.
 
 ## Data Zones
@@ -28,7 +28,7 @@ Rules:
 
 ## Layer Map
 
-`src/langchain_agent/` follows the clean architecture layering prescribed by
+`src/agent_starter_demo/` follows the clean architecture layering prescribed by
 `.github/architecture.md`. The dividing line is deliberately simple, because it
 is the one a reader will apply to their own code:
 
@@ -65,19 +65,19 @@ and by ruff's `TID` rules. They are not advisory.
 
 ## Prompt and Agent Zones
 
-- Prompt content lives under `src/langchain_agent/domain/prompts/`.
+- Prompt content lives under `src/agent_starter_demo/domain/prompts/`.
 - Prompt retrieval and Langfuse integration live under
-  `src/langchain_agent/infrastructure/prompts/`.
+  `src/agent_starter_demo/infrastructure/prompts/`.
 - Keep prompt templates separate from execution/runtime code.
 
 ## LLM Graph vs Deterministic Workflow Zones
 
 Use two explicit implementation patterns:
 
-- LLM graph pattern (`src/langchain_agent/infrastructure/graph/`):
+- LLM graph pattern (`src/agent_starter_demo/infrastructure/graph/`):
 	- For open-ended questions, reasoning loops, and tool-assisted conversation.
 	- Non-deterministic. May call LLMs and external tools.
-- Deterministic workflow pattern (`src/langchain_agent/domain/workflows/`):
+- Deterministic workflow pattern (`src/agent_starter_demo/domain/workflows/`):
 	- For structured data processing, compliance checks, and auditable flows.
 	- Uses pure functions, schema validation, and explicit state transitions.
 	- No LLM, no network, no database — by design.

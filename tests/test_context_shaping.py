@@ -2,8 +2,8 @@
 
 import pytest
 
-from langchain_agent.domain.context.facts import CaseFacts, order_findings_first
-from langchain_agent.domain.context.trimming import (
+from agent_starter_demo.domain.context.facts import CaseFacts, order_findings_first
+from agent_starter_demo.domain.context.trimming import (
     TRUNCATION_MARKER,
     trim_tool_output,
     truncate_text,

@@ -59,16 +59,16 @@ from skills_agent import (
     scripted_model,
 )
 
-from langchain_agent.application.skill_service import skill_requests
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.execution.events import EventStatus, EventType
-from langchain_agent.domain.execution.projection import summarize
-from langchain_agent.domain.skills.activation import ActivationSource
-from langchain_agent.infrastructure.graph.skills import CONTROL_TOOLS
+from agent_starter_demo.application.skill_service import skill_requests
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.execution.events import EventStatus, EventType
+from agent_starter_demo.domain.execution.projection import summarize
+from agent_starter_demo.domain.skills.activation import ActivationSource
+from agent_starter_demo.infrastructure.graph.skills import CONTROL_TOOLS
 
 if TYPE_CHECKING:
-    from langchain_agent.domain.execution.events import ExecutionEvent
-    from langchain_agent.domain.skills.spec import SkillEvalCase
+    from agent_starter_demo.domain.execution.events import ExecutionEvent
+    from agent_starter_demo.domain.skills.spec import SkillEvalCase
 
 ARMS = ("traditional", "eager", "explicit", "progressive")
 REAL_TOOLS = frozenset(

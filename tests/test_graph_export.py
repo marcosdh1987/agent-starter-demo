@@ -5,30 +5,15 @@ graphs, never drawn by hand, so the first test here is the drift gate: the
 committed file must equal what the code compiles today. The rest pin the
 exporter's own behaviour — discovery, determinism, the ``--check`` exit code —
 and the one Mermaid trap the renderer exists to avoid: a node id of ``end``.
-
-This file travels to projects created by ``make init``, which deletes
-``blueprints/``; the tests that need the blueprints skip there rather than fail.
 """
 
 from __future__ import annotations
 
 import re
 
-import pytest
-
-from langchain_agent.domain.execution.topology import GraphEdge, GraphTopology
-from langchain_agent.infrastructure.graph.builder import build_graph
-from langchain_agent.interface.cli import graph_export
-
-HAS_BLUEPRINTS = graph_export.BLUEPRINTS_DIR.is_dir()
-
-requires_blueprints = pytest.mark.skipif(
-    not HAS_BLUEPRINTS,
-    reason=(
-        "blueprints/ is absent (a project created by `make init`); the committed "
-        "diagrams describe the template's blueprints until `make graph-export` runs"
-    ),
-)
+from agent_starter_demo.domain.execution.topology import GraphEdge, GraphTopology
+from agent_starter_demo.infrastructure.graph.builder import build_graph
+from agent_starter_demo.interface.cli import graph_export
 
 # A Mermaid node line (`id[label]`, `id((label))`) or edge line (`a --> b`,
 # `a -.-> b`), as `GraphTopology.to_mermaid` renders them.
@@ -47,24 +32,11 @@ def _mermaid_ids(mermaid: str) -> set[str]:
     return ids
 
 
-def _reflection_topology() -> GraphTopology:
-    """The reflection shape: from its blueprint, or from the installed graph."""
-    if HAS_BLUEPRINTS:
-        factory = graph_export.discover_shapes()["reflection"]
-    else:
-        factory = build_graph
-    topology = graph_export.topology_for(factory)
-    if "reflect" not in topology.nodes:
-        pytest.skip("the installed graph is not the reflection shape")
-    return topology
-
-
 # ---------------------------------------------------------------------------
 # The drift gate
 # ---------------------------------------------------------------------------
 
 
-@requires_blueprints
 def test_the_committed_diagrams_match_the_compiled_graphs():
     """A node added to a builder must show up in the docs, or this fails."""
     committed = graph_export.DEFAULT_OUTPUT
@@ -83,32 +55,9 @@ def test_the_committed_diagrams_match_the_compiled_graphs():
 # ---------------------------------------------------------------------------
 
 
-def test_without_blueprints_the_installed_graph_is_exported(tmp_path):
-    """A generated project has no blueprints/; it documents what it installed."""
-    shapes = graph_export.discover_shapes(tmp_path / "nope")
-
-    assert shapes == {"agent": build_graph}
-
-
-@requires_blueprints
-def test_every_blueprint_is_discovered_in_the_documented_order():
-    assert list(graph_export.discover_shapes()) == list(graph_export.SHAPE_ORDER)
-
-
-def test_unknown_blueprints_follow_the_known_ones_alphabetically(tmp_path):
-    """A derived shape is exported too, after the three the template ships."""
-    for name in ("zeta", "reflection", "alpha"):
-        (tmp_path / name).mkdir()
-        (tmp_path / name / "builder.py").write_text(
-            f"def build_graph(*args, **kwargs):\n    return {name!r}\n",
-            encoding="utf-8",
-        )
-    (tmp_path / "README.md").write_text("not a blueprint\n", encoding="utf-8")
-
-    shapes = graph_export.discover_shapes(tmp_path)
-
-    assert list(shapes) == ["reflection", "alpha", "zeta"]
-    assert shapes["alpha"]() == "alpha"
+def test_the_installed_graph_is_the_one_exported():
+    """The document describes the graph the agent actually runs."""
+    assert graph_export.discover_shapes() == {"agent": build_graph}
 
 
 # ---------------------------------------------------------------------------
@@ -195,17 +144,20 @@ def test_writing_then_checking_round_trips(tmp_path, capsys):
 
 
 # ---------------------------------------------------------------------------
-# The reflection topology and Mermaid safety
+# The installed topology and Mermaid safety
 # ---------------------------------------------------------------------------
 
 
-def test_the_reflection_topology_has_its_load_bearing_edges():
-    """The tool loop, the way back from tools, and the critic's exit."""
-    edges = {(e.source, e.target): e.conditional for e in _reflection_topology().edges}
+def test_the_installed_topology_has_its_load_bearing_edges():
+    """The tool loop, the way back from tools, and the terminal escalation."""
+    topology = graph_export.topology_for(build_graph)
+    edges = {(e.source, e.target): e.conditional for e in topology.edges}
 
     assert edges[("llm_call", "tools")] is True
     assert edges[("tools", "llm_call")] is False
-    assert edges[("reflect", "__end__")] is True
+    assert edges[("llm_call", "escalate")] is True
+    assert edges[("escalate", "__end__")] is False
+    assert edges[("llm_call", "__end__")] is True
 
 
 def test_no_exported_diagram_uses_a_reserved_mermaid_id():

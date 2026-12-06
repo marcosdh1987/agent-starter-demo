@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from langchain_agent.skills_sync.agents import (
+from agent_starter_demo.skills_sync.agents import (
     discover_agents,
     project_agents,
     render_agent,
 )
-from langchain_agent.skills_sync.models import ToolSpec
+from agent_starter_demo.skills_sync.models import ToolSpec
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 

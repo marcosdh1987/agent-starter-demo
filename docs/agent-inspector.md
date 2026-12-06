@@ -6,7 +6,12 @@ transitions taken, tool calls and their results, checkpoints, escalations,
 durations, and token usage when the provider reported it. You can step through
 a finished run event by event or follow a live one.
 
-![A completed run: the reflection loop ran llm_call three times and reflect twice](assets/inspector/completed-run-with-loops.jpg)
+![A completed run, captured on the template's reflection graph: llm_call ran three times and reflect twice](assets/inspector/completed-run-with-loops.jpg)
+
+The screenshots on this page that show a `reflect` node were captured on the
+reflection graph of the template this repository was generated from; the
+installed tool-loop graph has no such node, so the same run here shows
+`llm_call` twice and `tools` once.
 
 ## Try it (no API key needed)
 
@@ -19,9 +24,13 @@ The demo's chat model is **scripted**, so the result is deterministic. The
 graph, routing, tool node, checkpointer, `AgentService` and recorder are the
 real ones. It records three runs:
 
-1. A tool call followed by a reflection loop (the critic asks for one revision).
-2. A tool returning a `transient` error envelope.
-3. A `max_tokens` truncation that the graph escalates.
+1. A tool loop that finishes: `llm_call` asks for `lookup_city`, `tools` runs
+   it, `llm_call` answers from the result, and the finished turn goes straight
+   to END. The installed graph has no critic, so nothing revises the answer.
+2. A tool returning a `transient` error envelope, on the same thread as the
+   first run; `llm_call` then answers that the lookup is unavailable.
+3. A `max_tokens` truncation that the graph routes to `escalate`, with no tool
+   call.
 
 The scripted model reports no token usage, and the inspector says "not
 reported" instead of showing 0.
@@ -145,8 +154,9 @@ replay is stopped at event 0, the page says "not reported" instead of "new".
   node→END), and it is drawn only when the recorded topology confirms that
   edge exists.
 - **Not chain-of-thought.** You see decisions: routing, tool calls, policy
-  refusals (`blocked_by`), critic verdicts and escalations, with the evidence
-  they produced. You do not see a model's private reasoning.
+  refusals (`blocked_by`) and escalations, with the evidence they produced
+  (and critic verdicts, in a graph that wires the `reflect` node). You do not
+  see a model's private reasoning.
 - **Never estimated.** Token usage is what the provider put on the message.
   Cost is not computed, because there is no pricing source.
 - **Never fatal.** Every recording step is guarded: an unexpected input shape,
@@ -215,7 +225,7 @@ API, for scripts:
   `Agent`.
 - Writes are synchronous file appends. A bounded queue is planned (B-16).
 - Subgraphs are not requested yet (`subgraphs=True`, B-21).
-- Transitions are exact for one node per superstep (every shipped shape).
+- Transitions are exact for one node per superstep (the installed graph).
   Parallel branches are filtered against the topology, not reconstructed.
 - `INSPECTOR_CAPTURE=full` stores whatever users typed (redacted for secret
   shapes only). Keep the store local; it is gitignored for that reason.

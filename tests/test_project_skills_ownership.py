@@ -1,8 +1,8 @@
 """Project-owned development skills survive governance sync, and stay projected.
 
-``.github/skills/`` belongs to the upstream governance template: every
-``make template-sync`` overwrites it, which has already destroyed local
-improvements twice (``memory/learnings.md``). Skills this repository owns live
+``.github/skills/`` is a governance path: for a team that syncs governance from
+its own governance repository, every ``make template-sync`` overwrites it,
+which has destroyed local improvements before (``memory/learnings.md``). Skills this repository owns live
 in ``.github/skills-project/`` instead, a directory absent from
 ``governance_paths``, and the ``skills_sync`` engine projects them like any
 other internal skill (ADR-0018).
@@ -12,11 +12,9 @@ sync the skills are still **discovered and projected**, and that holds only
 while two things stay true:
 
 1. No governance path covers ``.github/skills-project/``.
-2. The ``skills_sync`` engine still reads it. The engine is a *platform* path
-   owned upstream, and upstream's engine does not read it yet (checked against
-   ``ml-python-base`` main on 2026-12-01). Adopting an upstream engine release
-   without carrying this source across, or landing it upstream first, would
-   silently drop every project skill from every tool.
+2. The ``skills_sync`` engine still reads it. The engine is a *platform* path:
+   replacing it with a version that does not know the directory would silently
+   drop every project skill from every tool.
 
 So the central test runs the real ``scripts/template_sync.py`` end to end, by
 its command line and nothing else, in a copy of this repository against a
@@ -37,8 +35,8 @@ from pathlib import Path
 import pytest
 import template_sync
 
-from langchain_agent.skills_sync.discovery import discover_skills
-from langchain_agent.skills_sync.models import KIND_INTERNAL
+from agent_starter_demo.skills_sync.discovery import discover_skills
+from agent_starter_demo.skills_sync.models import KIND_INTERNAL
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = REPO_ROOT / "adapters" / "registry.toml"
@@ -50,6 +48,10 @@ PROJECT = PROJECT_DIR.as_posix()
 SKILL = "build_browser_agent"
 PACKAGE = discover_skills.__module__.split(".")[0]
 UPSTREAM_MARKER = "<!-- upstream governance release v99.0.0 -->"
+UPSTREAM_PACKAGE = "governance_template"
+UPSTREAM_DIST = "governance-template"
+"""What the fixture upstream calls its own package. The sync is told these on
+its command line and must rewrite them to this project's names."""
 
 
 def _registry_governance_paths() -> list[str]:
@@ -137,9 +139,7 @@ def _copy_repository(destination: Path) -> None:
 
 def _as_upstream(text: str, dist: str) -> str:
     """Spell a governed file the way the upstream template ships it."""
-    return text.replace(PACKAGE, template_sync.UPSTREAM_PACKAGE).replace(
-        dist, template_sync.UPSTREAM_DIST
-    )
+    return text.replace(PACKAGE, UPSTREAM_PACKAGE).replace(dist, UPSTREAM_DIST)
 
 
 def _build_upstream_release(derived: Path, upstream: Path) -> None:
@@ -197,7 +197,16 @@ def synced(tmp_path_factory):
 
     env = _isolated_env(PYTHONPATH=str(derived / "src"))
     sync = subprocess.run(
-        [sys.executable, "scripts/template_sync.py", "--ref", "v99.0.0"],
+        [
+            sys.executable,
+            "scripts/template_sync.py",
+            "--ref",
+            "v99.0.0",
+            "--upstream-package",
+            UPSTREAM_PACKAGE,
+            "--upstream-dist",
+            UPSTREAM_DIST,
+        ],
         cwd=derived,
         env=env,
         capture_output=True,
@@ -230,7 +239,7 @@ def test_the_sync_overwrites_governed_skills(synced):
     )
 
     assert UPSTREAM_MARKER in governed
-    assert template_sync.UPSTREAM_PACKAGE not in governed, "rename not re-applied"
+    assert UPSTREAM_PACKAGE not in governed, "rename not re-applied"
 
 
 def test_the_sync_leaves_project_skills_byte_for_byte(synced):

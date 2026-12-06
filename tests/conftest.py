@@ -8,11 +8,11 @@ themselves.
 the repository's own tooling can be imported and tested like the rest of the
 code. An example that does not run is worse than no example.
 
-The repository root is added too, but only for ``learning/`` -- the exam study
-material, which lives outside ``src/`` precisely so ``make init`` can delete it
-without touching the package. The shadowing risk the root once carried is small
-now that the three top-level importables (``examples``, ``scripts``,
-``learning``) have names nothing in the package uses.
+The repository root is added too, for ``observability/``, the delivery-telemetry
+emitter, which lives outside ``src/`` because it is not part of the agent
+package. The shadowing risk the root carries is small: the top-level
+importables (``examples``, ``scripts``, ``observability``) have names nothing in
+the package uses.
 """
 
 from __future__ import annotations

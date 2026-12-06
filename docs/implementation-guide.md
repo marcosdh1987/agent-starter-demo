@@ -14,21 +14,23 @@ Goal:
 ## Level 1 (20 min): Understand the LLM Graph
 
 Read:
-- `src/langchain_agent/infrastructure/graph/state.py`
-- `src/langchain_agent/infrastructure/graph/nodes.py`
-- `src/langchain_agent/infrastructure/graph/builder.py`
+- `src/agent_starter_demo/infrastructure/graph/state.py`
+- `src/agent_starter_demo/infrastructure/graph/nodes.py`
+- `src/agent_starter_demo/infrastructure/graph/builder.py`
 - `notebooks/LangChainAgent_UsageTutorial.ipynb`
 
 Exercise:
-- Change `max_iterations` in config and observe loop behavior.
+- Lower `MAX_TOOL_CALLS` in `.env` and observe a run that keeps calling tools
+  escalate instead of looping. (`MAX_ITERATIONS` caps a reflection loop, which
+  the installed tool-loop graph does not wire.)
 
 ## Level 1.5 (20 min): Understand Provider-Agnostic Chains
 
 Read:
 - `notebooks/LangChainChain_UsageTutorial.ipynb`
 - `docs/langchain-chain-tutorial.md`
-- `src/langchain_agent/infrastructure/model/llm.py`
-- `src/langchain_agent/infrastructure/model/embeddings.py`
+- `src/agent_starter_demo/infrastructure/model/llm.py`
+- `src/agent_starter_demo/infrastructure/model/embeddings.py`
 
 Exercise:
 - Run one provider section end to end and compare how only `AgentConfig` changes while the chain code stays the same.
@@ -36,8 +38,8 @@ Exercise:
 ## Level 2 (30 min): Understand Runtime Tool Loading
 
 Read:
-- `src/langchain_agent/infrastructure/tools/providers.py`
-- `src/langchain_agent/infrastructure/tools/mcp.py`
+- `src/agent_starter_demo/infrastructure/tools/providers.py`
+- `src/agent_starter_demo/infrastructure/tools/mcp.py`
 - `interface/api/app.py` lifespan startup
 
 Exercise:
@@ -46,9 +48,9 @@ Exercise:
 ## Level 3 (45 min): Build a Deterministic Workflow
 
 Read:
-- `src/langchain_agent/domain/workflows/state.py`
-- `src/langchain_agent/domain/workflows/actions.py`
-- `src/langchain_agent/domain/workflows/validators.py`
+- `src/agent_starter_demo/domain/workflows/state.py`
+- `src/agent_starter_demo/domain/workflows/actions.py`
+- `src/agent_starter_demo/domain/workflows/validators.py`
 
 Exercise:
 - Add one new validation step and one new audit event.
@@ -70,27 +72,7 @@ Suggested architecture:
 - `docs/course-references.md`
 - https://docs.langchain.com/
 
-## Level 5: The certification track (optional, ~6 hours)
-
-The template doubles as a study laboratory for the Claude Certified Architect —
-Foundations exam. Five notebooks, one per scored domain, weighted the way the
-exam is:
-
-| Notebook | Domain | Weight | Offline sections |
-|---|---|---|---|
-| `D1_AgentArchitecture_Orchestration.ipynb` | Agent architecture | 27% | 12 of 14 |
-| `D2_ToolDesign_MCP.ipynb` | Tool design and MCP | 18% | 12 of 13 |
-| `D3_ClaudeCodeConfiguration.ipynb` | Claude Code config | 20% | all |
-| `D4_PromptEngineering_StructuredOutput.ipynb` | Structured output | 20% | 13 of 14 |
-| `D5_ContextManagement_Reliability.ipynb` | Context and reliability | 15% | 15 of 16 |
-
-Work by domain rather than by scenario: the exam presents four of eight
-narrative scenarios at random, but it scores against the five domains, and the
-scenarios reuse the same underlying knowledge.
-
-Start with `docs/certification-map.md`.
-
 ## Building your own agent instead
 
-If you are here to build agents rather than to study, read
+If you are here to build an agent rather than to follow the course, read
 `docs/building-your-agent.md` and start from `examples/minimal_agent.py`.

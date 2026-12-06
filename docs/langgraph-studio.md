@@ -27,7 +27,7 @@ why.
 
 | | |
 |---|---|
-| Graph | `src/langchain_agent/infrastructure/graph/studio.py:make_graph`, named in `langgraph.json` |
+| Graph | `src/agent_starter_demo/infrastructure/graph/studio.py:make_graph`, named in `langgraph.json` |
 | Built from | the same `AgentConfig` (`.env`), tool loader and `build_graph` as the API and the CLI |
 | Persistence | the server's own, under `.langgraph_api/` (gitignored); `CHECKPOINTER` is ignored here |
 | Binding | `127.0.0.1` only; no tunnel; no browser auto-open |
@@ -72,4 +72,4 @@ Settings, all overridable on the command line:
 ## Graph diagrams without Studio
 
 `make graph-export` writes `docs/architecture/agent-graphs.md` from the compiled
-graphs. It works offline, with no credentials, and is drift-tested.
+graph. It works offline, with no credentials, and is drift-tested.

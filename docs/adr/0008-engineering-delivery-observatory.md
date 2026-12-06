@@ -4,8 +4,9 @@
 > automatic committed capture, AI as a dimension, no identity — all stand. What
 > ADR-0009 changes is *where the backend lives*: the collector, storage,
 > projection and dashboards this ADR describes are no longer in this repository.
-> They move to `ai-gateway`; this template ships the emitter only, with a closed
-> (typed) attribute schema.
+> They move to a central Observatory collector (not included in this
+> repository); this template ships the emitter only, with a closed (typed)
+> attribute schema.
 
 - **Status:** Accepted, amended by ADR-0009
 - **Date:** 2026-09-09

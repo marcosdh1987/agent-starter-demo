@@ -1,9 +1,12 @@
 [project]
-name = "ml-langchain-agent"
+name = "agent-starter-demo"
 version = "0.1.0"
-description = "Reusable LangChain/LangGraph agent template with reflection, tools, and Langfuse prompt management"
+description = "Reference implementation of a LangChain/LangGraph agent: tool loop, typed service contract, six model providers, clean architecture"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Marcos Esteban Soto" }]
 dependencies = [
     # Floors raised together: langchain 1.2 caps langgraph below 1.1, and
     # langgraph 1.0 only resolves an end-of-life Studio server. See
@@ -38,14 +41,14 @@ dependencies = [
 ]
 
 [project.scripts]
-langchain-agent = "langchain_agent.interface.cli.main:main"
-langchain-agent-api = "langchain_agent.interface.api.server:main"
+langchain-agent = "agent_starter_demo.interface.cli.main:main"
+langchain-agent-api = "agent_starter_demo.interface.api.server:main"
 
 [project.optional-dependencies]
 sqlite = [
     "langgraph-checkpoint-sqlite>=3.0.2,<3.1",
 ]
-# The opt-in browser capability (`make init ... WITH=browser`). Never a base
+# The opt-in browser capability (`make browser-install`). Never a base
 # dependency: tests/test_default_footprint.py fails if it becomes one. The
 # Chromium binary is a separate, explicit download (`make browser-install`).
 browser = [
@@ -53,18 +56,18 @@ browser = [
 ]
 
 [build-system]
-requires = ["hatchling"]
+# 1.27 is the first release that understands the SPDX `license` string and
+# `license-files` (PEP 639) used above.
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/langchain_agent"]
-# Two subpackages are repository material rather than product code and must not
-# ship in the wheel: the harness engine (whose only runtime dependency, jinja2,
-# is a dev dependency) and the certification study material, which is about the
-# exam rather than about building agents.
+packages = ["src/agent_starter_demo"]
+# One subpackage is repository tooling rather than product code and must not
+# ship in the wheel: the harness engine, whose only runtime dependency, jinja2,
+# is a dev dependency.
 exclude = [
-    "src/langchain_agent/skills_sync",
-    "src/langchain_agent/certification",
+    "src/agent_starter_demo/skills_sync",
 ]
 
 [tool.ruff]
@@ -133,25 +136,17 @@ unfixable = []
 # An example is a consumer, like a notebook: reaching into infrastructure to
 # show a concrete adapter is the point.
 "examples/*.py" = ["T201", "TID251"]
-"src/langchain_agent/skills_sync/*.py" = ["T201", "TID251"]
+"src/agent_starter_demo/skills_sync/*.py" = ["T201", "TID251"]
 # The telemetry emitter's CLI prints to stdout by design: it IS the user
 # interface for `make work-start`, `make observability-doctor` and friends.
 "observability/client/cli.py" = ["T201"]
-# Study material reads the agent code to teach it, which means reaching across
-# layers exactly as a notebook does.
-"src/langchain_agent/certification/*.py" = ["TID251"]
 # TID251 (the layer ban below) is expressed as an ignore-where-allowed rather
 # than a select-where-forbidden, because negated globs behave differently across
 # ruff versions. The layers listed here are the ones permitted to reach
 # infrastructure and interface.
-"src/langchain_agent/infrastructure/**/*.py" = ["TID251"]
-# A blueprint becomes `infrastructure/graph/builder.py` the moment `make init`
-# copies it, so it lives under the same exemption. Linting them here rather
-# than only after init is what stops a blueprint from shipping an error that
-# surfaces in someone else's generated project.
-"blueprints/**/*.py" = ["TID251"]
-"src/langchain_agent/interface/**/*.py" = ["TID251"]
-"src/langchain_agent/agent.py" = ["TID251"]  # the composition root
+"src/agent_starter_demo/infrastructure/**/*.py" = ["TID251"]
+"src/agent_starter_demo/interface/**/*.py" = ["TID251"]
+"src/agent_starter_demo/agent.py" = ["TID251"]  # the composition root
 # Tutorial notebooks: printing IS the output, imports land next to the cell that
 # needs them, and unused names are often left in to show an API. `make check`
 # does not lint notebooks at all; this keeps the pre-commit hook, which does,
@@ -177,12 +172,12 @@ ban-relative-imports = "all"
 # this cannot express; treat that test as the source of truth if the two ever
 # disagree.
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"langchain_agent.infrastructure".msg = "Layer violation: depend on langchain_agent.application.ports, not on a concrete adapter."
-"langchain_agent.interface".msg = "Layer violation: nothing may depend on the interface layer."
+"agent_starter_demo.infrastructure".msg = "Layer violation: depend on agent_starter_demo.application.ports, not on a concrete adapter."
+"agent_starter_demo.interface".msg = "Layer violation: nothing may depend on the interface layer."
 
 [tool.ruff.lint.isort]
 # Black-compatible configuration.
-known-first-party = ["langchain_agent"]
+known-first-party = ["agent_starter_demo"]
 combine-as-imports = true
 force-wrap-aliases = true
 
@@ -215,14 +210,14 @@ ignore_missing_imports = true
 
 # Domain and application are pure and fully ours — hold them to a real standard.
 [[tool.mypy.overrides]]
-module = ["langchain_agent.domain.*", "langchain_agent.application.*"]
+module = ["agent_starter_demo.domain.*", "agent_starter_demo.application.*"]
 disallow_untyped_defs = true
 disallow_any_generics = true
 warn_return_any = true
 
 # Repository tooling, vendored from the governance template.
 [[tool.mypy.overrides]]
-module = ["langchain_agent.skills_sync.*"]
+module = ["agent_starter_demo.skills_sync.*"]
 disallow_untyped_defs = false
 
 [tool.pytest.ini_options]
@@ -246,20 +241,19 @@ markers = [
 filterwarnings = [
     # The migration shims are gone, so a DeprecationWarning raised from inside
     # this package is now a real signal rather than expected noise.
-    "error::DeprecationWarning:langchain_agent",
+    "error::DeprecationWarning:agent_starter_demo",
 ]
 
 [tool.coverage.run]
 # Coverage configuration.
-source = ["src/langchain_agent", "observability"]
+source = ["src/agent_starter_demo", "observability"]
 omit = [
     "tests/*",
     "*/migrations/*",
     "*/__pycache__/*",
     ".venv/*",
-    # Repository tooling, covered by its own harness tests upstream.
-    "src/langchain_agent/skills_sync/*",
-    "src/langchain_agent/certification/*",
+    # Repository tooling, covered by its own tests under tests/skills_sync/.
+    "src/agent_starter_demo/skills_sync/*",
 ]
 
 [tool.coverage.report]
@@ -267,8 +261,8 @@ omit = [
 # floor should catch a real regression, not fail on a rounding change. Raise it
 # when the number moves up, never lower it to make a build pass.
 #
-# 75 -> 88 (2026-07-30): the certification work added ~40 pure domain modules,
-# each landing with exhaustive tests, which pulled the aggregate from 79% to 92%.
+# 75 -> 88 (2026-07-30): ~40 pure domain modules landed with exhaustive tests,
+# which pulled the aggregate from 79% to 92%.
 fail_under = 88
 # Coverage reports.
 exclude_lines = [
@@ -291,7 +285,7 @@ dev = [
     "mypy>=1.11",
     # Pinned in lockstep with the ruff rev in .pre-commit-config.yaml.
     "ruff==0.14.10",
-    # Used only by the harness engine (src/langchain_agent/skills_sync).
+    # Used only by the harness engine (src/agent_starter_demo/skills_sync).
     "jinja2>=3.1",
     "langgraph-checkpoint-sqlite>=3.0.2,<3.1",
     # Notebook tooling: the Jupyter kernel `make install` registers and the

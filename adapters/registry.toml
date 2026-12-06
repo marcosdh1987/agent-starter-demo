@@ -3,49 +3,36 @@
 # consumes governed skills. Adding a new tool is ONE [[tool]] entry here (plus a
 # template under adapters/templates/). Nothing in the Makefile needs to change.
 #
-# Consumed by: src/langchain_agent/skills_sync (run via `make sync-skills`).
+# Consumed by: src/agent_starter_demo/skills_sync (run via `make sync-skills`).
 # =============================================================================
 
 schema_version = 1
 
-# Selective synchronization contract. Governance paths are safe to project
-# from an immutable template release. Platform paths are an ownership inventory
-# only: they require a separate branch/PR and are never applied by governance
-# sync because they can change the sync engine or repository structure itself.
+# Selective synchronization contract for the optional `make template-sync`
+# (docs/template-sync.md). Governance paths are what a sync pulls from the
+# governance repository you point it at. Platform paths are an ownership
+# inventory only: they can change the sync engine or the repository structure
+# itself, so governance sync never applies them.
 [template_sync]
 protocol = 1
 #
 # `.github/domain-boundaries.md` is deliberately ABSENT from governance_paths.
-# It carries this repository's LangChain-specific rules (the LLM-graph vs
+# It carries this repository's own rules (the LLM-graph vs
 # deterministic-workflow split, the clean-architecture layer map) and must
-# survive every upstream sync. This list lives in the local registry, which
-# governance sync never overwrites — that is the designed escape hatch for
+# survive every sync. This list lives in the local registry, which governance
+# sync never overwrites: that is the designed escape hatch for
 # project-specific governance.
 #
 # `.github/skills-project/` is deliberately ABSENT too (ADR-0018). It holds
 # development skills this repository owns, such as `build_browser_agent`;
 # skills_sync projects them like any internal skill, and
 # tests/test_project_skills_ownership.py fails if a path here ever covers it,
-# or if a full sync leaves them unprojected. Reading that directory is a
-# downstream-only change to the skills_sync engine (a platform path): carry it
-# across when adopting an upstream engine release until it lands upstream.
-# A new project-local skill goes there, never into `.github/skills/`.
+# or if a full sync leaves them unprojected. A new project-local skill goes
+# there, never into `.github/skills/`.
 #
-# LOCAL EXCEPTION — `.github/skills/bootstrap_project.md`.
-# Extended locally on 2026-09-09 with the delivery-telemetry step: `make init`
-# now chains `make setup-hooks`, and a new project has two observability values
-# to settle in `.env` before its first feature branch. The upstream copy knows
-# none of that. After every `make template-sync`, diff this file and restore the
-# longer version if the incoming one has no OBSERVABILITY_* guidance.
-#
-# LOCAL EXCEPTION — `.github/skills/create_mle_agent_package.md`.
-# `.github/skills` is synced as a directory, so an upstream release overwrites
-# every file under it. This repository improved that skill locally on 2026-08-22
-# (the tool-contract work: descriptor-generated descriptions, ToolResultEnvelope,
-# the shared exception mapper, toolset-size check, `tool_choice`, MCP tools, the
-# escalation contract and the precondition seam). The upstream copy carries none
-# of it. `make template-sync` WILL clobber it again — after every sync, diff that
-# one file and restore it if the incoming version is the shorter generic one.
+# `.github/skills` is synced as a directory, so a sync overwrites every file
+# under it, including ones improved locally (`create_mle_agent_package.md` was,
+# on 2026-08-22). After a sync, diff the directory before committing.
 governance_paths = [
     ".github/skills",
     ".github/skills-external",
@@ -59,9 +46,8 @@ governance_paths = [
     "adapters/templates",
 ]
 platform_paths = [
-    "src/langchain_agent/skills_sync",
+    "src/agent_starter_demo/skills_sync",
     "scripts/template_sync.py",
-    "scripts/init_project.py",
     "Makefile",
     "adapters/registry.toml",
     "pyproject.toml",

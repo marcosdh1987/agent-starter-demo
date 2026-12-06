@@ -98,7 +98,11 @@ def run_checks(
         )
     else:
         checks.append(
-            Check(Status.WARN, "telemetry disabled (OBSERVABILITY_MODE=disabled)")
+            Check(
+                Status.WARN,
+                "telemetry disabled (the default) — nothing is sent. Set "
+                "OBSERVABILITY_MODE=local or remote in .env to opt in.",
+            )
         )
     if config.endpoint_explicit:
         checks.append(Check(Status.OK, f"endpoint configured: {config.endpoint}"))
@@ -106,8 +110,8 @@ def run_checks(
         checks.append(
             Check(
                 Status.WARN,
-                f"endpoint not configured — using the pilot default {config.endpoint}. "
-                "Set OBSERVABILITY_ENDPOINT to the central Observatory.",
+                f"endpoint not configured — the pilot default is {config.endpoint}. "
+                "Set OBSERVABILITY_ENDPOINT to your Observatory collector.",
             )
         )
     checks.append(

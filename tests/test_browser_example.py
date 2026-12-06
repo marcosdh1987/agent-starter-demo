@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from browser_agent import QUESTION, SITE_DIR, build_toolkit, run_demo, serve_site
 
-from langchain_agent.application.browser_service import RenderedPage
+from agent_starter_demo.application.browser_service import RenderedPage
 from tests.test_graph import requires_tools
 
 BASE = "http://127.0.0.1:8765"

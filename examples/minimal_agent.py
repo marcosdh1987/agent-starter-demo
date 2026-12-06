@@ -1,8 +1,8 @@
 """A different agent, built on the same base.
 
-The template ships one agent: a reflection loop with tools, escalation and
-memory. This is a second one that shares none of that shape — no reflection, no
-critic, no tool loop. One model call, one answer.
+The repository ships one agent: a tool loop with escalation and memory. This
+is a second one that shares none of that shape — no tools, no loop. One model
+call, one answer.
 
 The point is what it *reuses*. It takes the config, the provider-agnostic model
 factory, the tracer, and the stop-reason policy exactly as they are, and it
@@ -28,16 +28,16 @@ from langchain_core.messages import SystemMessage
 from langgraph.graph import END, START, StateGraph
 from typing_extensions import TypedDict
 
-from langchain_agent.application.agent_service import AgentService
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.orchestration.loop import (
+from agent_starter_demo.application.agent_service import AgentService
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.orchestration.loop import (
     LoopAction,
     next_action,
     normalize_stop_reason,
 )
-from langchain_agent.infrastructure.graph.nodes import read_stop_reason
-from langchain_agent.infrastructure.model.llm import build_llm
-from langchain_agent.infrastructure.observability import LangfuseTracer
+from agent_starter_demo.infrastructure.graph.nodes import read_stop_reason
+from agent_starter_demo.infrastructure.model.llm import build_llm
+from agent_starter_demo.infrastructure.observability import LangfuseTracer
 
 SYSTEM_PROMPT = "You are a concise assistant. Answer directly, without preamble."
 

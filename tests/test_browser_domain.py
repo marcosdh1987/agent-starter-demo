@@ -9,19 +9,19 @@ from __future__ import annotations
 
 import pytest
 
-from langchain_agent.domain.browser.access import (
+from agent_starter_demo.domain.browser.access import (
     InvalidOriginError,
     OriginPolicy,
     origin_of,
     parse_origin,
 )
-from langchain_agent.domain.browser.extraction import (
+from agent_starter_demo.domain.browser.extraction import (
     build_observation,
     extract_blocks,
     extract_links,
 )
-from langchain_agent.domain.browser.network import NetworkPolicy, RequestRule
-from langchain_agent.domain.browser.observation import (
+from agent_starter_demo.domain.browser.network import NetworkPolicy, RequestRule
+from agent_starter_demo.domain.browser.observation import (
     FENCE_TAG,
     PageObservation,
     fence_untrusted,
@@ -446,7 +446,7 @@ class TestObservation:
         assert self._observation().digest != self._observation(blocks=("down",)).digest
 
     def test_digest_ignores_links(self):
-        from langchain_agent.domain.browser.observation import PageLink
+        from agent_starter_demo.domain.browser.observation import PageLink
 
         with_links = self._observation(links=(PageLink("x", "https://example.com/x"),))
 

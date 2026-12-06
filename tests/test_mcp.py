@@ -13,8 +13,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.infrastructure.tools.mcp import build_mcp_tools, filter_mcp_tools
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.infrastructure.tools.mcp import (
+    build_mcp_tools,
+    filter_mcp_tools,
+)
 
 
 class FakeTool:
@@ -143,26 +146,26 @@ def test_a_hanging_server_times_out_instead_of_blocking_startup():
 
 
 def test_the_cli_falls_back_to_local_tools_when_mcp_fails():
-    from langchain_agent.interface.cli.main import load_tools
+    from agent_starter_demo.interface.cli.main import load_tools
 
     config = _config(mcp_fail_fast=False)
     local = [FakeTool("wikipedia")]
 
     with patch(
-        "langchain_agent.interface.cli.main.bootstrap_tools_sync",
+        "agent_starter_demo.interface.cli.main.bootstrap_tools_sync",
         side_effect=[RuntimeError("server down"), local],
     ):
         assert load_tools(config) == local
 
 
 def test_the_cli_honours_fail_fast():
-    from langchain_agent.interface.cli.main import load_tools
+    from agent_starter_demo.interface.cli.main import load_tools
 
     config = _config(mcp_fail_fast=True)
 
     with (
         patch(
-            "langchain_agent.interface.cli.main.bootstrap_tools_sync",
+            "agent_starter_demo.interface.cli.main.bootstrap_tools_sync",
             side_effect=RuntimeError("server down"),
         ),
         pytest.raises(RuntimeError, match="server down"),
@@ -176,8 +179,8 @@ def test_the_cli_honours_fail_fast():
 
 
 def test_the_cli_warns_when_the_answer_is_incomplete(capsys):
-    from langchain_agent.application.agent_service import AgentRunResult
-    from langchain_agent.interface.cli.main import _warn_if_escalated
+    from agent_starter_demo.application.agent_service import AgentRunResult
+    from agent_starter_demo.interface.cli.main import _warn_if_escalated
 
     _warn_if_escalated(
         AgentRunResult("Half an ans", escalated=True, stop_reason="max_tokens")
@@ -189,8 +192,8 @@ def test_the_cli_warns_when_the_answer_is_incomplete(capsys):
 
 
 def test_the_cli_says_nothing_about_a_complete_answer(capsys):
-    from langchain_agent.application.agent_service import AgentRunResult
-    from langchain_agent.interface.cli.main import _warn_if_escalated
+    from agent_starter_demo.application.agent_service import AgentRunResult
+    from agent_starter_demo.interface.cli.main import _warn_if_escalated
 
     _warn_if_escalated(AgentRunResult("Done."))
 
@@ -199,7 +202,7 @@ def test_the_cli_says_nothing_about_a_complete_answer(capsys):
 
 def test_the_cli_tolerates_a_plain_string(capsys):
     """An injected fake service may return a bare str; that is not an error."""
-    from langchain_agent.interface.cli.main import _warn_if_escalated
+    from agent_starter_demo.interface.cli.main import _warn_if_escalated
 
     _warn_if_escalated("Done.")
 

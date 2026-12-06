@@ -59,7 +59,9 @@ The trace includes model/tool execution from the LangChain/LangGraph run.
 ## 4) Prompt management + tracing together
 
 Prompt loading from Langfuse remains active (prompt names `agent-system` and
-`agent-reflection`) and now runs are also traced.
+`agent-reflection`) and now runs are also traced. Both prompts are fetched when
+the graph is built, but only `agent-system` is used: `agent-reflection` belongs
+to the `reflect` node, which the installed tool-loop graph does not wire.
 
 ## Troubleshooting
 

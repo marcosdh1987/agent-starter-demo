@@ -32,11 +32,9 @@ htmlcov/
 tests/
 docs/
 notebooks/
-learning/
 memory/
 scripts/
 adapters/
-blueprints/
 examples/
 .github/
 .devcontainer/

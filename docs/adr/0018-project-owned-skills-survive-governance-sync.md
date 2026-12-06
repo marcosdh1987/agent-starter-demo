@@ -10,7 +10,7 @@
 
 ## Context
 
-This repository is a downstream consumer of the `ml-python-base` governance
+This repository is a downstream consumer of the upstream governance
 template. `make template-sync` checks out every path in `governance_paths`
 from an upstream release, and `.github/skills` is one of them, so a release
 overwrites every file in it. That has already destroyed local improvements
@@ -50,17 +50,17 @@ pattern, introduce `.github/skills-project/` and leave it out of
 ## Consequences
 
 - A project skill survives `make template-sync` with no manual step.
-- `.github/skills/` keeps meaning "upstream owns this". Moving the two
-  existing local exceptions (`bootstrap_project.md`,
-  `create_mle_agent_package.md`) here is now possible and left for a separate
-  change, since it changes which copy wins.
+- `.github/skills/` keeps meaning "upstream owns this". Moving the existing
+  local exceptions (such as `create_mle_agent_package.md`) here is now
+  possible and left for a separate change, since it changes which copy wins.
 - A project skill silently shadows an upstream skill of the same name. That is
   the intended meaning of ownership, and it is documented; check for
   collisions when adopting a new upstream release.
 - `skills_sync/` is a platform path, so governance sync does not overwrite
   the engine change. **Adopting an upstream engine release can**, though:
   upstream's `discovery.py` does not read `.github/skills-project/` (checked
-  against `ml-python-base` main on 2026-12-01), and with it a project skill
+  against the upstream governance template's main on 2026-12-01), and with it
+  a project skill
   silently disappears from every tool, or is replaced by an upstream
   namesake. The end-to-end test fails in exactly that case. Before adopting
   an upstream engine, land the project source upstream or carry it across;

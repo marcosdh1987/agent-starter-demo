@@ -4,12 +4,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.prompts.defaults import (
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.prompts.defaults import (
     REFLECTION_SYSTEM_PROMPT,
     SYSTEM_PROMPT,
 )
-from langchain_agent.infrastructure.prompts.loader import PromptLoader
+from agent_starter_demo.infrastructure.prompts.loader import PromptLoader
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ class TestPromptLoaderWithoutLangfuse:
 class TestPromptLoaderWithLangfuse:
     def test_get_prompt_uses_langfuse_when_available(self, config_with_langfuse):
         with patch(
-            "langchain_agent.infrastructure.prompts.loader.Langfuse"
+            "agent_starter_demo.infrastructure.prompts.loader.Langfuse"
         ) as MockLangfuse:
             mock_client = MagicMock()
             MockLangfuse.return_value = mock_client
@@ -61,7 +61,7 @@ class TestPromptLoaderWithLangfuse:
 
     def test_get_prompt_falls_back_on_langfuse_error(self, config_with_langfuse):
         with patch(
-            "langchain_agent.infrastructure.prompts.loader.Langfuse"
+            "agent_starter_demo.infrastructure.prompts.loader.Langfuse"
         ) as MockLangfuse:
             mock_client = MagicMock()
             MockLangfuse.return_value = mock_client
@@ -74,7 +74,7 @@ class TestPromptLoaderWithLangfuse:
 
     def test_init_falls_back_when_langfuse_init_fails(self, config_with_langfuse):
         with patch(
-            "langchain_agent.infrastructure.prompts.loader.Langfuse",
+            "agent_starter_demo.infrastructure.prompts.loader.Langfuse",
             side_effect=Exception("conn refused"),
         ):
             loader = PromptLoader(config_with_langfuse)

@@ -16,8 +16,8 @@ from langchain_core.messages import AIMessage
 # `examples/` is on sys.path via tests/conftest.py.
 from minimal_agent import build_minimal_graph, build_minimal_service
 
-from langchain_agent.application.ports import GraphRunner
-from langchain_agent.config import AgentConfig
+from agent_starter_demo.application.ports import GraphRunner
+from agent_starter_demo.config import AgentConfig
 
 
 def _fake_llm(content: str = "Paris.", stop_reason: str = "end_turn") -> MagicMock:
@@ -113,16 +113,16 @@ def test_the_example_reuses_the_base_rather_than_forking_it():
     }
 
     # It leans on the shared pieces...
-    assert "langchain_agent.application.agent_service" in imported
-    assert "langchain_agent.infrastructure.model.llm" in imported
+    assert "agent_starter_demo.application.agent_service" in imported
+    assert "agent_starter_demo.infrastructure.model.llm" in imported
     # ...and pulls in none of the optional capability packages.
     optional_prefixes = (
-        "langchain_agent.domain.policy",
-        "langchain_agent.domain.evidence",
-        "langchain_agent.domain.extraction",
-        "langchain_agent.domain.review",
-        "langchain_agent.domain.batch",
-        "langchain_agent.application.coordinator_service",
+        "agent_starter_demo.domain.policy",
+        "agent_starter_demo.domain.evidence",
+        "agent_starter_demo.domain.extraction",
+        "agent_starter_demo.domain.review",
+        "agent_starter_demo.domain.batch",
+        "agent_starter_demo.application.coordinator_service",
     )
     reached = [
         module

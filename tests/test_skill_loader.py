@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from langchain_agent.application.skill_registry import SkillRegistry
-from langchain_agent.infrastructure.skills.loader import (
+from agent_starter_demo.application.skill_registry import SkillRegistry
+from agent_starter_demo.infrastructure.skills.loader import (
     SkillLoadError,
     load_skill,
     load_skills,
@@ -177,7 +177,7 @@ def test_a_hard_link_or_a_symlinked_skill_directory_is_an_error(tmp_path):
 
 
 def test_an_oversized_reference_is_refused_before_it_is_read(tmp_path):
-    from langchain_agent.infrastructure.skills import loader
+    from agent_starter_demo.infrastructure.skills import loader
 
     directory = _write(tmp_path)
     (directory / "references").mkdir()

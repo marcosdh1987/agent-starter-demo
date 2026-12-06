@@ -4,7 +4,7 @@
 - **Date:** 2026-07-30
 - **Deciders:** Marcos Soto
 - **Related:** `docs/adr/0002-anthropic-native-dual-track.md`,
-  `docs/certification-map.md`, `docs/domain-patterns.md`
+  `docs/domain-patterns.md`
 
 ## Context
 
@@ -14,9 +14,8 @@ The agent loop terminated on two conditions: a critic answering `DONE`, or
 An iteration counter cannot distinguish "the model finished" from "the model was
 cut off mid-task". A run that hits the cap returns whatever it had, and the
 caller receives it as an answer — there is no signal that the work was
-truncated. The Claude Certified Architect study guide names this directly:
-*"arbitrary iteration limits as the primary stopping mechanism"* is listed among
-the anti-patterns for Domain 1.
+truncated. An arbitrary iteration limit used as the primary stopping mechanism
+is a known anti-pattern for agent loops, for exactly this reason.
 
 Every provider already reports why it stopped. They spell it differently —
 Anthropic `stop_reason`, OpenAI `finish_reason`, and LangChain surfaces whichever
@@ -47,9 +46,9 @@ We will route the graph on a normalised stop reason.
 - Tool calls remain the fallback signal when a provider reports nothing usable,
   so the graph keeps working against providers that omit the field.
 
-`domain/reflection.parse_verdict` stays callable and unchanged. It is the
-free-text-parsing anti-pattern the D4 material contrasts against structured
-output, and removing it would remove the exhibit. `pyproject.toml` turns
+`domain/reflection.parse_verdict` stays callable and unchanged. It is an
+example of the free-text-parsing anti-pattern that structured output replaces,
+and removing it would remove the exhibit. `pyproject.toml` turns
 `DeprecationWarning` into an error inside this package, so it is deprecated in
 prose only.
 

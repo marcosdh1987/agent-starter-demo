@@ -1,10 +1,10 @@
 """The inspector demo is real code, so it is tested like real code.
 
-This test travels to projects ``make init`` generates, which may install the
-``minimal`` or ``tool_loop`` graph shape instead of the default one. So it
-asserts only what holds in every shape: three runs are recorded, and the
-essay question escalates on ``max_tokens``. Node names, tool calls and
-reflection loops differ by shape and are deliberately not asserted.
+The demo records whatever graph ``build_graph`` compiles, and that graph's
+shape may change. So this test asserts only what holds in every graph shape:
+three runs are recorded, and the essay question escalates on ``max_tokens``.
+Node names, tool calls and reflection loops differ by shape and are
+deliberately not asserted.
 """
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ from __future__ import annotations
 # `examples/` is on sys.path via tests/conftest.py.
 from inspector_demo import QUESTIONS, main, record_scripted
 
-from langchain_agent.domain.execution.events import EventStatus
-from langchain_agent.domain.execution.projection import summarize
-from langchain_agent.infrastructure.inspector import JsonlRunStore
+from agent_starter_demo.domain.execution.events import EventStatus
+from agent_starter_demo.domain.execution.projection import summarize
+from agent_starter_demo.infrastructure.inspector import JsonlRunStore
 
 
 def _summaries(directory):

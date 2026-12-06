@@ -24,12 +24,12 @@ from skills_agent import (
     use_model,
 )
 
-from langchain_agent.application.skill_registry import (
+from agent_starter_demo.application.skill_registry import (
     SkillRegistry,
     UnknownSkillError,
 )
-from langchain_agent.domain.skills import ActivationSource, SkillGrants, SkillSpec
-from langchain_agent.infrastructure.graph.skills import (
+from agent_starter_demo.domain.skills import ActivationSource, SkillGrants, SkillSpec
+from agent_starter_demo.infrastructure.graph.skills import (
     SkillRuntime,
     build_skill_graph,
 )

@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from langchain_agent.domain.execution import (
+from agent_starter_demo.domain.execution import (
     END_NODE,
     SCHEMA_VERSION,
     START_NODE,
@@ -31,7 +31,7 @@ from langchain_agent.domain.execution import (
     redact_value,
     summarize,
 )
-from langchain_agent.domain.execution.redaction import REDACTED
+from agent_starter_demo.domain.execution.redaction import REDACTED
 
 # ---------------------------------------------------------------------------
 # Helpers

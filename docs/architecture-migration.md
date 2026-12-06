@@ -1,6 +1,6 @@
 # Architecture migration: flat package → clean architecture layers
 
-Running log of the migration of `src/langchain_agent/` from a flat, technical
+Running log of the migration of `src/agent_starter_demo/` from a flat, technical
 package layout to the `domain` / `application` / `infrastructure` / `interface`
 layering that `.github/architecture.md` has always prescribed.
 
@@ -36,17 +36,17 @@ Each move phase leaves a deprecation shim at the old path so the suite stays
 green without editing tests in the same commit. That works for imports. It does
 **not** work for patch targets.
 
-`patch("langchain_agent.graph.nodes.build_llm")` rebinds the name inside the
+`patch("agent_starter_demo.graph.nodes.build_llm")` rebinds the name inside the
 *shim's* namespace. The real module keeps its own global and is untouched — the
 test passes its patch and then makes a live provider call. So each of these
 moves in the same commit as its module:
 
 | Test | Patch target | Phase |
 |---|---|---|
-| `tests/test_prompts.py` | `langchain_agent.prompts.loader.Langfuse` | C3 |
-| `tests/test_graph.py` | `langchain_agent.graph.nodes.build_llm` | C4 |
+| `tests/test_prompts.py` | `agent_starter_demo.prompts.loader.Langfuse` | C3 |
+| `tests/test_graph.py` | `agent_starter_demo.graph.nodes.build_llm` | C4 |
 | `tests/test_api.py` | `api`, `api._agent`, `api.build_embeddings`, `api.embed_input` | C5 |
-| `tests/test_agent.py` | `langchain_agent.agent.build_langfuse_callbacks` | C6 |
+| `tests/test_agent.py` | `agent_starter_demo.agent.build_langfuse_callbacks` | C6 |
 
 `tests/test_models.py` patches `sys.modules` against third-party names and is
 immune. `tests/test_tools.py` only calls functions and passes through the shim
@@ -176,13 +176,13 @@ apply to the whole package with **no exemptions** — and because the migration
 allowance was derived from that set, it disappeared automatically.
 
 The `pytest` `filterwarnings` entry flipped from ignoring the shims'
-`DeprecationWarning` to `error::DeprecationWarning:langchain_agent`: a
+`DeprecationWarning` to `error::DeprecationWarning:agent_starter_demo`: a
 deprecation raised from inside this package is now a build failure rather than
 expected noise.
 
 The migration also enabled the second half of the boundary enforcement that C1
 deferred: `[tool.ruff.lint.flake8-tidy-imports.banned-api]` now bans
-`langchain_agent.infrastructure` and `langchain_agent.interface`, with `TID251`
+`agent_starter_demo.infrastructure` and `agent_starter_demo.interface`, with `TID251`
 ignored for the layers legitimately allowed to reach them (infrastructure,
 interface, and `agent.py` as the composition root). Ruff gives the fast,
 editor-integrated signal; the AST test remains authoritative.
@@ -192,11 +192,11 @@ silently — a boundary rule that has never failed is a boundary rule you have n
 evidence works:
 
 ```bash
-echo 'from langchain_agent.infrastructure.observability import NullTracer' \
-  > src/langchain_agent/domain/_probe.py
-uv run ruff check src/langchain_agent/domain/_probe.py   # TID251 ✓
+echo 'from agent_starter_demo.infrastructure.observability import NullTracer' \
+  > src/agent_starter_demo/domain/_probe.py
+uv run ruff check src/agent_starter_demo/domain/_probe.py   # TID251 ✓
 uv run pytest tests/test_architecture_boundaries.py       # 1 failed ✓
-rm src/langchain_agent/domain/_probe.py
+rm src/agent_starter_demo/domain/_probe.py
 ```
 
 Cleanups that came with it:
@@ -207,5 +207,3 @@ Cleanups that came with it:
 - The README project-structure block and every `docs/` file map were rewritten
   to the layered paths. This file is the exception: its old paths are the
   historical record and are correct as written.
-- `docs/project-init.md` carried a note, inherited from the upstream template,
-  claiming this repository ships no API or CLI entrypoint. It does.

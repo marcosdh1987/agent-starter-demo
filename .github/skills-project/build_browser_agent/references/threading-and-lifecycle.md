@@ -4,21 +4,21 @@
 
 Sync Playwright objects belong to the thread that created them. Use a page
 from any other thread and Playwright fails with
-`greenlet.error: cannot switch to a different thread` **[proven: bot-notion-v1]**.
+`greenlet.error: cannot switch to a different thread` **[proven: production]**.
 
 A LangGraph agent calls tools from several places, and none of them is the
 thread that opened the browser:
 
 | Caller | Where the tool runs | Evidence |
 |---|---|---|
-| Stock `ToolNode` | an executor thread per call, even one call at a time | **[proven: bot-notion-v1; template, `test_without_the_worker_a_thread_bound_page_breaks_in_the_tool_node`]** |
-| FastAPI | the request's worker pool | **[proven: bot-notion-v1]** |
+| Stock `ToolNode` | an executor thread per call, even one call at a time | **[proven: production; template, `test_without_the_worker_a_thread_bound_page_breaks_in_the_tool_node`]** |
+| FastAPI | the request's worker pool | **[proven: production]** |
 | LangGraph Studio, any `async def` caller | inside a running event loop, where the sync API refuses to start: *"It looks like you are using Playwright Sync API inside the asyncio loop"* | **[proven: template, live, `test_sync_playwright_refuses_to_start_inside_an_event_loop`]** |
 
-`bot-notion-v1` fixed each caller separately: a `SequentialToolNode` that
-called tools on the graph's thread, and a single-thread `AgentRuntime` actor
-for the API. Both fixes treated symptoms of the same fact, so the template
-fixes it once, at the browser.
+A production browser agent built from this template fixed each caller
+separately: a `SequentialToolNode` that called tools on the graph's thread,
+and a single-thread `AgentRuntime` actor for the API. Both fixes treated
+symptoms of the same fact, so the template fixes it once, at the browser.
 
 ## The pattern: a thread that owns the browser
 
@@ -35,19 +35,19 @@ fixes it once, at the browser.
 - `acall()` lets async callers await without blocking their loop.
 
 Because the fix lives in the browser layer, the graph keeps its stock tool
-node and every blueprint stays unchanged. Many threads share one browser
+node and the graph builder stays unchanged. Many threads share one browser
 **[proven: template, live, `test_many_threads_share_one_browser_thread`]**.
 
-**Test thread identity, not call order.** `bot-notion-v1`'s first fix
-serialised calls and still failed, because serial calls on different threads
-are still on different threads. The template's fake resource raises when it
-is touched off its own thread, as Playwright does.
+**Test thread identity, not call order.** That agent's first fix serialised
+calls and still failed, because serial calls on different threads are still
+on different threads. The template's fake resource raises when it is touched
+off its own thread, as Playwright does.
 
 ## Sync or async Playwright
 
 | Choose | When |
 |---|---|
-| **Sync API on a `BrowserWorker`** (default) | The agent's tool node is synchronous, as it is in every blueprint here. One page at a time is enough. |
+| **Sync API on a `BrowserWorker`** (default) | The agent's tool node is synchronous, as it is in the graph this repository ships. One page at a time is enough. |
 | **Async API on a dedicated event-loop thread** **[guidance]** | The whole runtime is async (`ainvoke`, async tools) and you need several pages or contexts working concurrently. Run one loop in its own thread, submit coroutines with `asyncio.run_coroutine_threadsafe`, and keep the same rule: plain data out. |
 
 Either way the browser has one owner. Never create async Playwright objects
@@ -74,9 +74,9 @@ on one loop and await them on another.
   step could spend it in full), and `BrowserSettings` refuses a call timeout
   that is not longer than twice it, for headroom **[proven: template,
   `test_every_wait_shares_one_deadline_for_the_read`]**.
-  `bot-notion-v1` learned the outer edge: a peer that bounds its turn at 90 s
-  cannot call an agent allowed 300 s, or the agent keeps working on an
-  answer nobody reads **[proven: bot-notion-v1]**.
+  The production agent learned the outer edge: a peer that bounds its turn at
+  90 s cannot call an agent allowed 300 s, or the agent keeps working on an
+  answer nobody reads **[proven: production]**.
 
 ## Crashes and restarts
 

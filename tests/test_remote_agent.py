@@ -9,13 +9,13 @@ import json
 import httpx
 import pytest
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.tools.errors import (
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.tools.errors import (
     ErrorCategory,
     ResultStatus,
     ToolResultEnvelope,
 )
-from langchain_agent.infrastructure.tools.remote_agent import (
+from agent_starter_demo.infrastructure.tools.remote_agent import (
     RemoteAgentClient,
     build_remote_agent_tools,
 )
@@ -224,7 +224,7 @@ class TestBuildingToolsFromPeers:
 
     def test_one_tool_per_peer_capability(self, monkeypatch):
         monkeypatch.setattr(
-            "langchain_agent.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
+            "agent_starter_demo.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
             _serve_manifest,
         )
         config = AgentConfig(
@@ -242,7 +242,7 @@ class TestBuildingToolsFromPeers:
     def test_the_description_comes_from_the_peers_own_manifest(self, monkeypatch):
         """Which is what /capabilities is for: no hardcoded description to drift."""
         monkeypatch.setattr(
-            "langchain_agent.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
+            "agent_starter_demo.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
             _serve_manifest,
         )
         config = AgentConfig(
@@ -258,7 +258,7 @@ class TestBuildingToolsFromPeers:
 
     def test_an_unreachable_peer_is_skipped_by_default(self, monkeypatch, caplog):
         monkeypatch.setattr(
-            "langchain_agent.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
+            "agent_starter_demo.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
             _refuse_manifest,
         )
         config = AgentConfig(
@@ -272,7 +272,7 @@ class TestBuildingToolsFromPeers:
         """One flag governs both remote catalogues, MCP and peers."""
 
         monkeypatch.setattr(
-            "langchain_agent.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
+            "agent_starter_demo.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
             _refuse_manifest,
         )
         config = AgentConfig(
@@ -286,7 +286,7 @@ class TestBuildingToolsFromPeers:
 
     def test_a_reachable_peer_survives_an_unreachable_one(self, monkeypatch):
         monkeypatch.setattr(
-            "langchain_agent.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
+            "agent_starter_demo.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
             _serve_manifest_unless_broken,
         )
         config = AgentConfig(
@@ -307,11 +307,11 @@ class TestBuildingToolsFromPeers:
     def test_a_tool_call_returns_the_envelope_as_json(self, monkeypatch):
         """What the model actually receives: a parseable failure, not an apology."""
         monkeypatch.setattr(
-            "langchain_agent.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
+            "agent_starter_demo.infrastructure.tools.remote_agent.RemoteAgentClient.manifest",
             _serve_manifest,
         )
         monkeypatch.setattr(
-            "langchain_agent.infrastructure.tools.remote_agent.RemoteAgentClient.invoke",
+            "agent_starter_demo.infrastructure.tools.remote_agent.RemoteAgentClient.invoke",
             _echo_capability,
         )
         config = AgentConfig(

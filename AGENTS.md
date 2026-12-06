@@ -63,11 +63,8 @@ The governed skills below are projected into `.codex/skills/`. Internal skills a
 
 **Internal skills:**
 
-- `bootstrap_company_brain` — Use when instantiating this company-brain template for a new organization — guides the interview-and-mine process that fills domain, glossary, conventions, architecture and ownership from real sources (repos, docs, team interviews), replacing every _PENDIENTE_ marker with verified content.
-- `bootstrap_project` — Use when starting a new project from a fresh clone of this template — guides the rename via `make init`, environment setup, delivery-telemetry wiring, template-remote configuration, and the first green quality gate, in any supported AI tool.
 - `brainstorm_quick` — Use for fast ideation on a scoped feature when no written spec or formal approval is needed — diverge on options, weigh trade-offs, converge on a recommendation, then hand off to `plan_and_execute_feature`. For new features or design-impacting work that needs a written, user-approved spec, use the external `brainstorming` skill (full design gate) instead.
 - `build_browser_agent` — Use when an agent must read or operate a website through a real browser (Playwright), for example when there is no usable API, the content is rendered by JavaScript, it sits behind a manual sign-in, or a page must be watched over time. Covers deciding whether a browser is needed, enabling the opt-in browser capability, threading, sessions, extraction, security, and testing.
-- `certification_audit` — Use when auditing this repository against the Claude Certified Architect — Foundations syllabus — verifies that every exam objective maps to a live module, a passing test, and a notebook section, and reports the gaps. Runs in a forked context so the audit does not inherit the implementing session's assumptions.
 - `create_domain_contract` — Use when defining a typed domain contract — an application use case (business flow) or a repository interface (persistence boundary) — with clean architecture boundaries.
 - `create_mle_agent_package` — Use when designing a reusable pip-installable MLE agent package with governed scaffolding, runtime adapters, and validation plans.
 - `create_repository_interface` — Use when defining repository interfaces that isolate persistence details from domain and application logic.

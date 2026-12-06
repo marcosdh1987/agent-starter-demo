@@ -4,47 +4,7 @@
 
 Each diagram below is read from `graph.get_graph()` on a graph compiled by its builder, so it shows the nodes and edges that exist, not the ones someone remembered to draw. Dotted edges are conditional: a router chooses one at runtime.
 
-In a project created by `make init`, run `make graph-export` once to replace this file with the graph you installed.
-
-## `reflection`
-
-Graph version (topology fingerprint): `2f430cc6ca9d`
-
-```mermaid
-flowchart TD
-    START((START))
-    begin_run[begin_run]
-    llm_call[llm_call]
-    tools[tools]
-    reflect[reflect]
-    escalate[escalate]
-    END((END))
-    START --> begin_run
-    begin_run --> llm_call
-    llm_call -.-> escalate
-    llm_call -.-> llm_call
-    llm_call -.-> reflect
-    llm_call -.-> tools
-    reflect -.-> END
-    reflect -.-> llm_call
-    tools --> llm_call
-    escalate --> END
-```
-
-| From | To | Kind |
-|---|---|---|
-| `__start__` | `begin_run` | fixed |
-| `begin_run` | `llm_call` | fixed |
-| `llm_call` | `escalate` | conditional |
-| `llm_call` | `llm_call` | conditional |
-| `llm_call` | `reflect` | conditional |
-| `llm_call` | `tools` | conditional |
-| `reflect` | `__end__` | conditional |
-| `reflect` | `llm_call` | conditional |
-| `tools` | `llm_call` | fixed |
-| `escalate` | `__end__` | fixed |
-
-## `tool_loop`
+## `agent`
 
 Graph version (topology fingerprint): `17247b824bcf`
 
@@ -75,27 +35,4 @@ flowchart TD
 | `llm_call` | `llm_call` | conditional |
 | `llm_call` | `tools` | conditional |
 | `tools` | `llm_call` | fixed |
-| `escalate` | `__end__` | fixed |
-
-## `minimal`
-
-Graph version (topology fingerprint): `6e4cbaa96990`
-
-```mermaid
-flowchart TD
-    START((START))
-    answer[answer]
-    escalate[escalate]
-    END((END))
-    START --> answer
-    answer -.-> END
-    answer -.-> escalate
-    escalate --> END
-```
-
-| From | To | Kind |
-|---|---|---|
-| `__start__` | `answer` | fixed |
-| `answer` | `__end__` | conditional |
-| `answer` | `escalate` | conditional |
 | `escalate` | `__end__` | fixed |

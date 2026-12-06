@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from langchain_agent.skills_sync.discovery import discover_skills
-from langchain_agent.skills_sync.errors import SkillsSyncError
-from langchain_agent.skills_sync.models import Governance, Registry, ToolSpec
-from langchain_agent.skills_sync.renderer import (
+from agent_starter_demo.skills_sync.discovery import discover_skills
+from agent_starter_demo.skills_sync.errors import SkillsSyncError
+from agent_starter_demo.skills_sync.models import Governance, Registry, ToolSpec
+from agent_starter_demo.skills_sync.renderer import (
     BEGIN_MARKER,
     END_MARKER,
     render_tool,

@@ -117,7 +117,7 @@ The pieces, by layer:
 | Infrastructure | `infrastructure/graph/skills.py` | `build_skill_graph`, the skill-aware tool loop |
 
 The graph reuses every existing node. `_build_nodes` gained two optional
-hooks, both `None` for every blueprint: `shape_request` decides the prompt and
+hooks, both `None` for the default graph: `shape_request` decides the prompt and
 tools per model call, and `wrap_tools` puts a gate outside the policy guard.
 Stop-reason routing, the safety valve, escalation and `GuardedToolNode` are
 shared, not copied.
@@ -125,11 +125,11 @@ shared, not copied.
 ## Using it in your agent
 
 ```python
-from langchain_agent.application.skill_registry import SkillRegistry
-from langchain_agent.application.skill_service import register_skill_capabilities
-from langchain_agent.domain.skills.activation import SkillGrants
-from langchain_agent.infrastructure.graph.skills import build_skill_graph
-from langchain_agent.infrastructure.skills.loader import register_skills
+from agent_starter_demo.application.skill_registry import SkillRegistry
+from agent_starter_demo.application.skill_service import register_skill_capabilities
+from agent_starter_demo.domain.skills.activation import SkillGrants
+from agent_starter_demo.infrastructure.graph.skills import build_skill_graph
+from agent_starter_demo.infrastructure.skills.loader import register_skills
 
 skills = SkillRegistry(
     grants=SkillGrants(permissions=frozenset({"records:write"})),
@@ -142,8 +142,8 @@ service = AgentService(graph, tracer=..., agent_name=..., max_iterations=..., se
 register_skill_capabilities(capability_registry, service, skills)
 ```
 
-A project created with both `WITH=skills` and `WITH=browser` also has
-`examples/browser_skills_agent.py`: the browser's one read-only tool,
+This repository includes both runtime skills and browser automation, so it
+also has `examples/browser_skills_agent.py`: the browser's one read-only tool,
 `read_web_page`, granted only by a `web-research` skill that needs the
 `web:read` permission. It is this same wiring with a different tool, and
 `tests/test_browser_skills.py` shows the gate refusing the browser call when
@@ -517,7 +517,7 @@ never decides whether a call executes.
 - **Re-binding tools per step, not `defer_loading`.** Re-binding works on all
   six providers. `defer_loading` keeps the cache but is provider-specific.
 - **One extra node and one extra state schema**, in a separate builder. The
-  three blueprints and the `build_graph` contract are untouched.
+  default graph and the `build_graph` contract are untouched.
 - **A custom loader, not `skills-ref`.** The reference validator describes
   itself as for demonstration only. The loader is about 250 lines and enforces
   what the runtime depends on.
@@ -561,8 +561,8 @@ Each step is independently shippable and leaves existing agents unchanged.
    prefer explicit activation. Still owed: a hosted provider, more cases, and
    completion checks that do not depend on the scripted model's wording.
 3. **First-class composition.** `SKILLS_DIR` and `SKILL_PERMISSIONS` settings,
-   and `Agent(skills=...)`. This widens the `build_graph` contract for all
-   three blueprints, so it should follow the evaluation, not precede it.
+   and `Agent(skills=...)`. This widens the `build_graph` contract for every
+   graph shape, so it should follow the evaluation, not precede it.
 4. **Profiles (T4).** A `skills:` section in `AgentProfile`: directory, pinned
    skills, granted permissions. The skill digests join `configuration_version`.
 5. **Scheduled and event-driven activation (T5).** Nothing to add here:

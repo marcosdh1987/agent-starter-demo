@@ -14,8 +14,8 @@ import pytest
 # `examples/` is on sys.path via tests/conftest.py.
 from agent_network import call, describe, main
 
-from langchain_agent.domain.tools.errors import ErrorCategory, ToolResultEnvelope
-from langchain_agent.infrastructure.tools.remote_agent import RemoteAgentClient
+from agent_starter_demo.domain.tools.errors import ErrorCategory, ToolResultEnvelope
+from agent_starter_demo.infrastructure.tools.remote_agent import RemoteAgentClient
 
 MANIFEST = {
     "name": "trello-agent",

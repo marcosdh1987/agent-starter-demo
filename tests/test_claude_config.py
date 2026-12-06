@@ -1,10 +1,9 @@
 """The repository's own Claude Code configuration.
 
-Plain file reads only: these assertions survive `make init`, because the
-configuration they check is useful to any project, not just to someone studying
-for the exam. The tests that parse the rules with `learning/claude_rules.py`
-live in `tests/test_claude_rules.py`, which init deletes along with the rest of
-the study material.
+Plain file reads only. They pin the parts of the configuration that are easy to
+break without noticing: path-scoped rules that must match real files, ``@path``
+imports, skills projected without being rewritten, and a review workflow that
+is opt-in and can never block a merge.
 """
 
 from __future__ import annotations
@@ -19,6 +18,30 @@ RULES_DIR = REPO_ROOT / ".claude" / "rules"
 def test_the_repository_has_path_scoped_rules():
     assert RULES_DIR.is_dir()
     assert list(RULES_DIR.glob("*.md"))
+
+
+def _rule_globs(rule: Path) -> list[str]:
+    """The ``paths:`` globs in a rule's frontmatter, without a YAML parser."""
+    frontmatter = rule.read_text(encoding="utf-8").split("---")[1]
+    return [
+        line.strip().removeprefix("- ").strip("\"'")
+        for line in frontmatter.splitlines()
+        if line.strip().startswith("- ")
+    ]
+
+
+def test_every_path_scoped_rule_matches_a_file_that_exists():
+    """A rule whose glob matches nothing never loads, and nothing says so.
+
+    Renaming the package once left two rules pointing at the old package path.
+    """
+    for rule in sorted(RULES_DIR.glob("*.md")):
+        globs = _rule_globs(rule)
+        assert globs, f"{rule.name} declares no paths"
+        for pattern in globs:
+            assert any(REPO_ROOT.glob(pattern)), (
+                f"{rule.name}: `{pattern}` matches no file in this repository"
+            )
 
 
 def test_claude_md_imports_context_with_at_path():
@@ -50,22 +73,20 @@ def test_at_path_imports_sit_outside_the_generated_block():
             )
 
 
-def test_the_audit_skill_declares_the_frontmatter_the_exam_asks_about():
-    skill = (REPO_ROOT / ".github" / "skills" / "certification_audit.md").read_text(
-        encoding="utf-8"
+def test_projected_skills_are_the_governed_files_unmodified():
+    """Projection links; it never rewrites. Frontmatter a tool reads beyond
+    ``name`` and ``description`` therefore reaches the tool untouched."""
+    governed = sorted(
+        path
+        for path in (REPO_ROOT / ".github" / "skills").glob("*.md")
+        if path.name != "README.md"
     )
+    assert governed
 
-    assert "context: fork" in skill
-    assert "allowed-tools:" in skill
-    assert "argument-hint:" in skill
-
-
-def test_the_projected_skill_keeps_that_frontmatter():
-    """skills_sync reads only name and description; the rest passes through."""
-    projected = REPO_ROOT / ".claude" / "skills" / "certification_audit" / "SKILL.md"
-
-    assert projected.exists()
-    assert "context: fork" in projected.read_text(encoding="utf-8")
+    for source in governed:
+        projected = REPO_ROOT / ".claude" / "skills" / source.stem / "SKILL.md"
+        assert projected.exists(), f"{source.stem} is not projected"
+        assert projected.read_bytes() == source.read_bytes(), source.stem
 
 
 def test_the_review_schema_is_strict():
@@ -105,3 +126,15 @@ def test_the_ci_workflow_cannot_hang_or_block_a_merge():
 
     assert "continue-on-error: true" in workflow
     assert "head.repo.full_name == github.repository" in workflow
+
+
+def test_the_review_workflow_is_opt_in():
+    """Standard CI needs no proprietary credential: the review job runs only
+    when a maintainer has set the repository variable that enables it."""
+    workflow = (REPO_ROOT / ".github" / "workflows" / "claude-review.yml").read_text(
+        encoding="utf-8"
+    )
+    gate = REPO_ROOT / ".github" / "workflows" / "docs-quality-guardrails.yml"
+
+    assert "vars.CLAUDE_REVIEW_ENABLED == 'true'" in workflow
+    assert "secrets." not in gate.read_text(encoding="utf-8")

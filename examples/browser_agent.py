@@ -41,11 +41,11 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
-from langchain_agent.agent import Agent
-from langchain_agent.application.browser_service import NavigationRefused, PageSource
-from langchain_agent.config import AgentConfig
-from langchain_agent.infrastructure.browser.settings import BrowserSettings
-from langchain_agent.infrastructure.tools.browser import (
+from agent_starter_demo.agent import Agent
+from agent_starter_demo.application.browser_service import NavigationRefused, PageSource
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.infrastructure.browser.settings import BrowserSettings
+from agent_starter_demo.infrastructure.tools.browser import (
     READ_WEB_PAGE,
     BrowserToolkit,
     build_browser_toolkit,
@@ -60,8 +60,8 @@ QUESTION = "Is the service healthy, and what is the uptime of the batch jobs?"
 # Wherever the installed graph shape binds its model factory. A shape binds it
 # in exactly one of these; the other is skipped.
 _LLM_BINDINGS = (
-    "langchain_agent.infrastructure.graph.nodes.build_llm",
-    "langchain_agent.infrastructure.graph.builder.build_llm",
+    "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+    "agent_starter_demo.infrastructure.graph.builder.build_llm",
 )
 
 

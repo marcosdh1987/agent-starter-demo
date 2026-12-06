@@ -30,7 +30,7 @@ from __future__ import annotations
 import json
 import sys
 
-from langchain_agent.infrastructure.tools.remote_agent import RemoteAgentClient
+from agent_starter_demo.infrastructure.tools.remote_agent import RemoteAgentClient
 
 
 def describe(client: RemoteAgentClient) -> dict:

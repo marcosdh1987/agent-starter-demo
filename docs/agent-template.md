@@ -21,28 +21,28 @@ LangChain/LangGraph agent template that can be:
 | File | Purpose |
 |------|---------|
 | `pyproject.toml` | Updated package name, added LangChain/LangGraph/FastAPI deps |
-| `src/langchain_agent/__init__.py` | Package entry point |
-| `src/langchain_agent/config.py` | Pydantic Settings configuration |
-| `src/langchain_agent/agent.py` | High-level `Agent` class |
-| `src/langchain_agent/infrastructure/model/__init__.py` | Model sub-package |
-| `src/langchain_agent/domain/model_catalog.py` | Declarative chat and embeddings model registry |
-| `src/langchain_agent/infrastructure/model/llm.py` | Provider-aware LLM factory (`build_llm`) |
-| `src/langchain_agent/infrastructure/model/embeddings.py` | Provider-aware embeddings factory (`build_embeddings`) |
-| `src/langchain_agent/infrastructure/graph/__init__.py` | Graph sub-package |
-| `src/langchain_agent/infrastructure/graph/state.py` | `AgentState` TypedDict |
-| `src/langchain_agent/infrastructure/graph/nodes.py` | `llm_call`, `reflect`, routing functions |
-| `src/langchain_agent/infrastructure/graph/builder.py` | `build_graph()` factory |
-| `src/langchain_agent/infrastructure/tools/providers.py` | Default tool provider and the process registry |
-| `src/langchain_agent/application/ports.py` | PromptRepository, ToolProvider, Tracer, GraphRunner |
-| `src/langchain_agent/application/agent_service.py` | The agent use case (framework-free) |
-| `src/langchain_agent/application/tool_registry.py` | Tool resolution precedence |
-| `src/langchain_agent/domain/reflection.py` | Reflection policy (pure) |
-| `src/langchain_agent/domain/workflows/` | Deterministic, auditable flows |
-| `src/langchain_agent/infrastructure/tools/wikipedia.py` | Wikipedia search tool |
-| `src/langchain_agent/domain/prompts/defaults.py` | Default system/reflection prompts |
-| `src/langchain_agent/infrastructure/prompts/loader.py` | Langfuse loader with local fallback |
-| `src/langchain_agent/interface/api/app.py` | FastAPI application (chat + Twilio SMS) |
-| `src/langchain_agent/interface/cli/main.py` | CLI entry point |
+| `src/agent_starter_demo/__init__.py` | Package entry point |
+| `src/agent_starter_demo/config.py` | Pydantic Settings configuration |
+| `src/agent_starter_demo/agent.py` | High-level `Agent` class |
+| `src/agent_starter_demo/infrastructure/model/__init__.py` | Model sub-package |
+| `src/agent_starter_demo/domain/model_catalog.py` | Declarative chat and embeddings model registry |
+| `src/agent_starter_demo/infrastructure/model/llm.py` | Provider-aware LLM factory (`build_llm`) |
+| `src/agent_starter_demo/infrastructure/model/embeddings.py` | Provider-aware embeddings factory (`build_embeddings`) |
+| `src/agent_starter_demo/infrastructure/graph/__init__.py` | Graph sub-package |
+| `src/agent_starter_demo/infrastructure/graph/state.py` | `AgentState` TypedDict |
+| `src/agent_starter_demo/infrastructure/graph/nodes.py` | `llm_call`, `execute_tools`, `escalate`, routing functions; also an unwired `reflect` node |
+| `src/agent_starter_demo/infrastructure/graph/builder.py` | `build_graph()` factory |
+| `src/agent_starter_demo/infrastructure/tools/providers.py` | Default tool provider and the process registry |
+| `src/agent_starter_demo/application/ports.py` | PromptRepository, ToolProvider, Tracer, GraphRunner |
+| `src/agent_starter_demo/application/agent_service.py` | The agent use case (framework-free) |
+| `src/agent_starter_demo/application/tool_registry.py` | Tool resolution precedence |
+| `src/agent_starter_demo/domain/reflection.py` | Reflection policy (pure); not wired into the installed graph |
+| `src/agent_starter_demo/domain/workflows/` | Deterministic, auditable flows |
+| `src/agent_starter_demo/infrastructure/tools/wikipedia.py` | Wikipedia search tool |
+| `src/agent_starter_demo/domain/prompts/defaults.py` | Default system/reflection prompts |
+| `src/agent_starter_demo/infrastructure/prompts/loader.py` | Langfuse loader with local fallback |
+| `src/agent_starter_demo/interface/api/app.py` | FastAPI application (chat + Twilio SMS) |
+| `src/agent_starter_demo/interface/cli/main.py` | CLI entry point |
 | `Dockerfile.api` | Docker image for the API |
 | `.env.example` | Environment variable template |
 | `langgraph.json` | LangGraph dev server configuration |
@@ -68,55 +68,70 @@ LangChain/LangGraph agent template that can be:
 - **LLM graph pattern** for open-ended questions and conversational reasoning.
 - **Deterministic workflow pattern** for structured, auditable, compliance-focused flows.
 - Deterministic workflows are intentionally separated under
-   `src/langchain_agent/domain/workflows/` and do not depend on graph/LLM modules.
+   `src/agent_starter_demo/domain/workflows/` and do not depend on graph/LLM modules.
 
 **Module layout**
 ```
-src/langchain_agent/
-    config.py          # single config object (Pydantic Settings)
-    agent.py           # thin public API wrapper
-   model/catalog.py   # declarative provider/model registry
-   model/llm.py       # provider-aware chat factory
-   model/embeddings.py # provider-aware embeddings factory
-    prompts/
-        defaults.py    # local prompt templates
-        loader.py      # Langfuse + fallback
-    tools/
-        wikipedia.py   # Wikipedia tool (extend here)
-    graph/
-        state.py       # AgentState TypedDict
-        nodes.py       # llm_call, reflect, routing
-        builder.py     # build_graph()
+src/agent_starter_demo/
+    config.py                  # single config object (Pydantic Settings)
+    agent.py                   # composition root and public API
+    domain/
+        model_catalog.py       # declarative provider/model registry
+        prompts/defaults.py    # local prompt templates
+        reflection.py          # reflection policy (pure, not wired)
+        workflows/             # deterministic, auditable flows
+    application/
+        agent_service.py       # the agent use case
+        ports.py               # protocols the use case depends on
+    infrastructure/
+        model/llm.py           # provider-aware chat factory
+        model/embeddings.py    # provider-aware embeddings factory
+        prompts/loader.py      # Langfuse + fallback
+        tools/wikipedia.py     # Wikipedia tool (extend here)
+        graph/state.py         # AgentState TypedDict
+        graph/nodes.py         # llm_call, tools, escalate, routing
+        graph/builder.py       # build_graph()
+    interface/
+        api/app.py             # FastAPI application
+        cli/main.py            # CLI entry point
 ```
 
 **LangGraph topology**
+
+The installed graph is a tool loop without a critic. The authoritative diagram
+is generated from the compiled graph: `docs/architecture/agent-graphs.md`.
+
 ```
-START
-  |
-  v
-llm_call --> route_after_llm --> [tool_calls?] --> tools --> llm_call (loop)
-                     |
-                     v
-                  reflect --> route_after_reflect --> [DONE?] --> END
-                                       |
-                                       v
-                                 [CONTINUE + iter < max] --> llm_call (loop)
+START --> begin_run --> llm_call --> route_after_llm (provider stop reason)
+                                         |
+                                         +-- tool_use ---------> tools --> llm_call (loop)
+                                         +-- pause_turn -------> llm_call (resume)
+                                         +-- end_turn ---------> END
+                                         +-- max_tokens / refusal /
+                                             safety valve -----> escalate --> END
 ```
 
-**Reflection pattern**
-After the LLM produces an answer (without tool calls), a separate
-`reflect` node evaluates it using a dedicated critique prompt.
-The reflection LLM responds with:
+A finished turn (`end_turn`) is the answer. A turn cut off at `max_tokens`, a
+refusal, or a run stopped by the safety valve (`MAX_TOOL_CALLS`,
+`MAX_WALL_CLOCK_SECONDS`) ends in `escalate`, which marks the result
+`escalated` so it cannot be presented as complete.
+
+**Reflection pattern (available, not wired)**
+The building blocks of a critic loop exist but are not part of the installed
+graph: `_build_nodes` also returns a `reflect` node, which evaluates the last
+answer with a dedicated critique prompt and responds with:
 - `DONE` - the answer is satisfactory; the graph terminates.
 - `CONTINUE: <feedback>` - the answer needs work; feedback is appended
   as a `HumanMessage` and the LLM is invoked again.
 
-A `max_iterations` guard prevents infinite loops.
+`route_after_reflect` applies the pure policy in `domain/reflection.py`, with
+`max_iterations` (`MAX_ITERATIONS`) as the cap on that loop. Wiring it means
+adding the node and two edges in `builder.py`.
 
 **Prompt management**
 `PromptLoader` first tries to fetch prompts from Langfuse (when keys are
 configured). On any error it silently falls back to the local strings in
-`prompts/defaults.py`. This means the agent works in development without
+`domain/prompts/defaults.py`. This means the agent works in development without
 Langfuse and in production with full observability.
 
 ### Main code changes
@@ -125,11 +140,12 @@ Langfuse and in production with full observability.
    runtime selection for chat and embeddings providers while keeping
    backward compatibility with `OPENAI_MODEL` and `OPENAI_API_KEY`.
 
-2. **`model/catalog.py`, `model/llm.py`, `model/embeddings.py`** - The
+2. **`domain/model_catalog.py`, `infrastructure/model/llm.py`,
+   `infrastructure/model/embeddings.py`** - The
    runtime now resolves model aliases through a declarative registry and
    dispatches to OpenAI, Ollama, LM Studio, AWS Bedrock, or Google adapters.
 
-3. **`graph/nodes.py`** - All nodes are created inside `_build_nodes()`
+3. **`infrastructure/graph/nodes.py`** - All nodes are created inside `_build_nodes()`
    factory function. This avoids module-level LLM instantiation (which
    would require an API key at import time) and makes testing trivial.
 
@@ -172,14 +188,18 @@ python -m ruff check src/ tests/ scripts/
 |------|-----------|
 | LLM API key not set | Config defaults to empty string; `build_llm` passes `None` and lets `langchain-openai` raise a clear error |
 | Langfuse unavailable | Prompt loader catches all exceptions and falls back to local defaults |
-| Infinite agent loops | `max_iterations` guard in `route_after_reflect` |
+| Infinite agent loops | The safety valve (`MAX_TOOL_CALLS`, `MAX_WALL_CLOCK_SECONDS`) routes a runaway tool loop to `escalate` |
 | Twilio form parsing fails | Endpoint catches all exceptions and returns a user-friendly TwiML message |
 
 ## Next Steps
 
-- [ ] Add `langchain_agent[dev]` extras group (`pytest`, `ruff`, `bandit`)
+As listed when this change was written (2026-03-04). Two have since been done:
+development tooling lives in the `dev` dependency group, and conversation
+memory ships through the checkpointer (`CHECKPOINTER`, ADR-0015).
+
+- [x] Add `agent_starter_demo[dev]` extras group (`pytest`, `ruff`, `bandit`)
 - [ ] Add more tools (DuckDuckGo search, calculator, date/time)
-- [ ] Implement conversation memory with `InMemoryCheckpointer` or Redis
+- [x] Implement conversation memory with `InMemoryCheckpointer` or Redis
 - [ ] Add LangSmith tracing as an alternative to Langfuse
 - [ ] Add streaming support to the `/chat` endpoint (SSE)
 - [ ] Add authentication (API key header) to the FastAPI routes

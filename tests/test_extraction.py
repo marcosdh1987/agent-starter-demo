@@ -5,13 +5,13 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from langchain_agent.domain.extraction.schemas import (
+from agent_starter_demo.domain.extraction.schemas import (
     DocumentKind,
     ExtractionAttempt,
     InvoiceExtraction,
     LineItem,
 )
-from langchain_agent.domain.extraction.validation import (
+from agent_starter_demo.domain.extraction.validation import (
     IssueCode,
     ValidationIssue,
     build_retry_feedback,

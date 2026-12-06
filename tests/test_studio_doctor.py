@@ -21,17 +21,17 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.infrastructure.graph import studio
-from langchain_agent.infrastructure.graph.builder import build_graph
-from langchain_agent.interface.cli import studio_doctor
-from langchain_agent.interface.cli.studio_doctor import Check, Status
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.infrastructure.graph import studio
+from agent_starter_demo.infrastructure.graph.builder import build_graph
+from agent_starter_demo.interface.cli import studio_doctor
+from agent_starter_demo.interface.cli.studio_doctor import Check, Status
 
 FAKE_SECRET = "sk-test-DO-NOT-PRINT-4f1c9a"
 
 _LLM_BINDINGS = (
-    "langchain_agent.infrastructure.graph.nodes.build_llm",
-    "langchain_agent.infrastructure.graph.builder.build_llm",
+    "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+    "agent_starter_demo.infrastructure.graph.builder.build_llm",
 )
 
 
@@ -517,8 +517,8 @@ class TestCheckGraphBuild:
         check = studio_doctor.check_graph_build(_config(checkpointer="memory"))
 
         assert check.status is Status.OK, check.detail
-        # `escalate` exists in every shape `make init` can install; `llm_call`
-        # does not (the minimal shape calls its node `answer`).
+        # `escalate` exists in every graph shape; `llm_call` need not (a
+        # single-call graph may name its node differently).
         assert "escalate" in check.detail
         assert "graph_version=" in check.detail
         assert "__start__" not in check.detail

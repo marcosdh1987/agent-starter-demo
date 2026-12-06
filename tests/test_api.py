@@ -5,8 +5,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.service_contract import CapabilitySpec, ServiceManifest
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.service_contract import CapabilitySpec, ServiceManifest
 
 
 @pytest.fixture
@@ -30,8 +30,8 @@ def client():
     )
     config = AgentConfig(_env_file=None, agent_name="TestAgent")
 
-    from langchain_agent.interface.api import app as api_module
-    from langchain_agent.interface.api.app import app
+    from agent_starter_demo.interface.api import app as api_module
+    from agent_starter_demo.interface.api.app import app
 
     previous_agent, previous_config = api_module._agent, api_module._config
     api_module._agent = mock_agent
@@ -64,8 +64,8 @@ class TestChatEndpoint:
 
     def test_chat_surfaces_the_escalation_signal(self, client):
         """A truncated run must not be served as an ordinary complete answer."""
-        from langchain_agent.application.agent_service import AgentRunResult
-        from langchain_agent.interface.api import app as api_module
+        from agent_starter_demo.application.agent_service import AgentRunResult
+        from agent_starter_demo.interface.api import app as api_module
 
         api_module._agent.run.return_value = AgentRunResult(
             "Half an ans", escalated=True, stop_reason="max_tokens"
@@ -90,7 +90,7 @@ class TestChatEndpoint:
         assert response.status_code == 422  # Unprocessable Entity
 
     def test_chat_agent_error_returns_500(self, client):
-        with patch("langchain_agent.interface.api.app._agent") as mock_agent:
+        with patch("agent_starter_demo.interface.api.app._agent") as mock_agent:
             mock_agent.run.side_effect = RuntimeError("LLM error")
             response = client.post("/chat", json={"question": "test"})
         assert response.status_code == 500
@@ -114,7 +114,7 @@ class TestOpenAICompatibility:
         model is registered nowhere -- and a catalog that omits it also never
         marks anything active.
         """
-        from langchain_agent.interface.api.app import _serialize_model_catalog
+        from agent_starter_demo.interface.api.app import _serialize_model_catalog
 
         config = AgentConfig(
             _env_file=None,
@@ -134,13 +134,13 @@ class TestOpenAICompatibility:
 
     def test_embeddings_endpoint_returns_openai_shape(self, client):
         with patch(
-            "langchain_agent.interface.api.app.build_embeddings"
+            "agent_starter_demo.interface.api.app.build_embeddings"
         ) as mock_build_embeddings:
             mock_embedder = MagicMock()
             mock_build_embeddings.return_value = mock_embedder
 
             with patch(
-                "langchain_agent.interface.api.app.embed_input",
+                "agent_starter_demo.interface.api.app.embed_input",
                 return_value=[0.1, 0.2, 0.3],
             ):
                 response = client.post(
@@ -187,8 +187,8 @@ class TestOpenAICompatibility:
 
     def test_chat_completions_report_truncation_as_length(self, client):
         """OpenAI clients read truncation from ``finish_reason``."""
-        from langchain_agent.application.agent_service import AgentRunResult
-        from langchain_agent.interface.api import app as api_module
+        from agent_starter_demo.application.agent_service import AgentRunResult
+        from agent_starter_demo.interface.api import app as api_module
 
         api_module._agent.run.return_value = AgentRunResult(
             "Half an ans", escalated=True, stop_reason="max_tokens"
@@ -207,8 +207,8 @@ class TestOpenAICompatibility:
 
     def test_a_safety_valve_run_is_not_reported_as_a_clean_stop(self, client):
         """`safety_valve` has no OpenAI equivalent, so `escalated` decides."""
-        from langchain_agent.application.agent_service import AgentRunResult
-        from langchain_agent.interface.api import app as api_module
+        from agent_starter_demo.application.agent_service import AgentRunResult
+        from agent_starter_demo.interface.api import app as api_module
 
         api_module._agent.run.return_value = AgentRunResult(
             "Partial work", escalated=True, stop_reason="safety_valve"
@@ -245,7 +245,7 @@ class TestOpenAICompatibility:
         assert "data: [DONE]" in response.text
 
     def test_chat_completions_agent_error_returns_500(self, client):
-        with patch("langchain_agent.interface.api.app._agent") as mock_agent:
+        with patch("agent_starter_demo.interface.api.app._agent") as mock_agent:
             mock_agent.run.side_effect = RuntimeError("LLM error")
             response = client.post(
                 "/v1/chat/completions",
@@ -269,7 +269,7 @@ class TestTwilioSMSEndpoint:
         assert "Mocked answer." in response.text
 
     def test_sms_agent_error_returns_fallback(self, client):
-        with patch("langchain_agent.interface.api.app._agent") as mock_agent:
+        with patch("agent_starter_demo.interface.api.app._agent") as mock_agent:
             mock_agent.run.side_effect = RuntimeError("Error")
             response = client.post(
                 "/twilio/sms",
@@ -308,8 +308,8 @@ class TestRunsDoNotBlockTheEventLoop:
 
         import httpx
 
-        from langchain_agent.interface.api import app as api_module
-        from langchain_agent.interface.api.app import app
+        from agent_starter_demo.interface.api import app as api_module
+        from agent_starter_demo.interface.api.app import app
 
         started, release, finished = (threading.Event() for _ in range(3))
 
@@ -369,8 +369,8 @@ class TestRunsDoNotBlockTheEventLoop:
 
         import httpx
 
-        from langchain_agent.interface.api import app as api_module
-        from langchain_agent.interface.api.app import app
+        from agent_starter_demo.interface.api import app as api_module
+        from agent_starter_demo.interface.api.app import app
 
         both_inside = threading.Barrier(2, timeout=5)
 

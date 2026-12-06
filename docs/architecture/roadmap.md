@@ -164,12 +164,11 @@ scripted in `make interop-demo`; existing `/invoke` tests unchanged.
 
 ## T8 — Readiness for an external reference implementation
 
-The Intelligent Control Room (ICR) lives in **its own repository**, created
-with `make init`. This template only has to be ready for it.
+The Intelligent Control Room (ICR) lives in **its own repository**, built on
+this one. This repository only has to be ready for it.
 
-- `make init` output passes `make ci` for all three shapes (already guarded by
-  `tests/test_init_blueprints.py`). After init, `make graph-export` documents
-  the installed graph.
+- A fresh clone passes `make ci`, and `make graph-export` documents the
+  installed graph (already guarded by `tests/test_graph_export.py`).
 - A domain-agnostic checklist in `docs/`: profile, capabilities, policies,
   schedules, observability backend, deployment.
 - Hardened image: install from `uv.lock`, non-root user, health checks that are

@@ -78,13 +78,13 @@ socket.socket.connect_ex = refuse
 
 started = time.perf_counter()
 if mode == "import":
-    import langchain_agent.agent
+    import agent_starter_demo.agent
 elif mode == "agent":
-    from langchain_agent.agent import Agent
-    from langchain_agent.config import AgentConfig
+    from agent_starter_demo.agent import Agent
+    from agent_starter_demo.config import AgentConfig
     Agent(config=AgentConfig(_env_file=None), tools=[])
 elif mode == "api":
-    import langchain_agent.interface.api.app
+    import agent_starter_demo.interface.api.app
 elapsed = time.perf_counter() - started
 
 peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -94,7 +94,7 @@ print(json.dumps({
     "seconds": elapsed,
     "peak_rss_mb": peak / divisor,
     "modules": len(sys.modules),
-    "package_modules": sum(name.startswith("langchain_agent") for name in sys.modules),
+    "package_modules": sum(name.startswith("agent_starter_demo") for name in sys.modules),
     "loaded": sorted(name for name in watched if name in tops),
     "network_attempts": attempts,
 }))

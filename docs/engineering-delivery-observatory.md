@@ -3,7 +3,16 @@
 This repository ships the **client half** of the Engineering Delivery
 Observatory: an emitter that sends aggregate delivery telemetry from a
 developer's machine to a central backend. It contains no collector, no
-database and no dashboard.
+database and no dashboard, and none is publicly hosted.
+
+> **Telemetry is opt-in.** The emitter's default is
+> `OBSERVABILITY_MODE=disabled`, in the code and in `.env.example`. With it
+> disabled the git and Claude Code hooks still run, but nothing is sent and
+> nothing leaves the machine. To receive the data you run your own collector
+> implementing the [`POST /events` contract](#the-central-observatory-what-a-collector-must-implement)
+> and then set `OBSERVABILITY_MODE=local` or `OBSERVABILITY_MODE=remote`; see
+> [Configuration](#configuration). What is sent once you opt in is listed
+> under [Privacy & Data Collection](#privacy--data-collection).
 
 ```text
 This repository
@@ -11,7 +20,7 @@ This repository
         |
         |  git / AI-session / verification telemetry, HTTP, best-effort
         v
-Central Engineering Delivery Observatory   (ai-gateway)
+Central Engineering Delivery Observatory   (your collector, not included)
     +-> LiteLLM                 tokens and cost per work unit
     +-> Engineering Collector   POST /events, POST /ai-observations
     +-> PostgreSQL              events + work-unit projection
@@ -25,11 +34,11 @@ The question the whole system answers is unchanged:
 
 It observes the *development process*. It does not observe the agent that
 happens to live in this repository — Langfuse owns that plane, and nothing in
-`src/langchain_agent/` is touched by any of this.
+`src/agent_starter_demo/` is touched by any of this.
 
 ## What this repository does and does not contain
 
-| Here (emitter) | Central Observatory (`ai-gateway`) |
+| Here (emitter) | A central Observatory collector (not included in this repository) |
 |---|---|
 | `observability/client/` — git snapshot, AI-session recorder, verification wrapper, HTTP sink, doctor, CLI | collector HTTP API |
 | `observability/domain/` — the closed wire contract | PostgreSQL schema, work-unit projection, analytics views |
@@ -49,8 +58,11 @@ make setup-hooks        # pre-commit + post-commit + post-checkout + Claude Code
 make observability-doctor   # is the emitter wired up? (no containers involved)
 ```
 
-Nothing has to be started. Telemetry goes to `OBSERVABILITY_ENDPOINT`; if the
-backend is down, the hooks still exit 0 and the next snapshot retries.
+Nothing has to be started, and by default nothing is sent: with
+`OBSERVABILITY_MODE=disabled` the hooks run and drop every event locally. Once
+you opt in (see [Configuration](#configuration)), telemetry goes to
+`OBSERVABILITY_ENDPOINT`; if the backend is down, the hooks still exit 0 and
+the next snapshot retries.
 
 ## What is captured
 
@@ -143,13 +155,13 @@ backend sees one stable shape per family. The wire contract is
 
 ### Project inference
 
-With no configuration, a clone whose origin is
-`git@github.com:marcosdh1987/bot-trello-v1.git` reports:
+With no further configuration, a clone whose origin is
+`git@github.com:acme/checkout-api.git` reports:
 
 ```text
-repository   = bot-trello-v1
-project      = bot-trello-v1
-organization = marcosdh1987
+repository   = checkout-api
+project      = checkout-api
+organization = acme
 ```
 
 The remote URL itself is parsed for those two segments and discarded; the host
@@ -167,7 +179,8 @@ several repositories.
 | pre-commit `post-commit` | after a commit exists | snapshot (`trigger = commit`) |
 | pre-commit `post-checkout` | after a branch change | snapshot (`trigger = checkout`) |
 
-Both are committed to the repository, so a developer who clones is instrumented.
+Both are committed to the repository, so a developer who clones has the hooks
+in place; they send nothing until `OBSERVABILITY_MODE` is `local` or `remote`.
 `make setup-hooks` installs the git side (`pre-commit install` plus
 `--hook-type post-commit --hook-type post-checkout`); the Claude Code side is
 `.claude/settings.json`, already versioned.
@@ -202,30 +215,47 @@ backend side, and naming a local run "CI" would make the two indistinguishable.
 
 ## Configuration
 
+Nothing is sent unless you opt in. The default is `disabled`:
+
 ```env
-OBSERVABILITY_MODE=local               # local | remote | disabled
-OBSERVABILITY_ENDPOINT=http://localhost:8095
-OBSERVABILITY_ORGANIZATION=            # default: origin remote owner
-OBSERVABILITY_PROJECT=                 # default: repository name
+# disabled (default) | local | remote
+OBSERVABILITY_MODE=disabled
+# blank falls back to http://localhost:8095
+OBSERVABILITY_ENDPOINT=
+# blank: the origin remote's owner
+OBSERVABILITY_ORGANIZATION=
+# blank: the repository name
+OBSERVABILITY_PROJECT=
 OBSERVABILITY_TIMEOUT_SECONDS=2.0
-OBSERVABILITY_API_KEY=                 # sent as a bearer token when set
+# sent as a bearer token when set
+OBSERVABILITY_API_KEY=
 OBSERVABILITY_TRUNK_BRANCHES=main,master,develop
 ```
 
-`local` and `remote` behave identically — only the destination differs.
-`disabled` keeps every command working and sends nothing. A real environment
-variable beats `.env`, so `OBSERVABILITY_MODE=disabled make work-verify` turns
-telemetry off for one command.
+| `OBSERVABILITY_MODE` | What happens |
+|---|---|
+| `disabled` (default) | Every command and hook keeps working; nothing is sent. |
+| `local` | Events go to `http://localhost:8095`, unless `OBSERVABILITY_ENDPOINT` is set. |
+| `remote` | Events go to `OBSERVABILITY_ENDPOINT=<your collector>`. |
+
+`local` and `remote` behave identically — only the destination differs. A real
+environment variable beats `.env`, so `OBSERVABILITY_MODE=disabled make
+work-verify` turns telemetry off for one command even after you have opted in.
+
+This repository ships the emitter only. Enabling a mode sends events to an
+endpoint; it does not give you a collector. To keep the data, run a service
+that implements the contract in
+[what a collector must implement](#the-central-observatory-what-a-collector-must-implement).
 
 Hooks inherit no shell profile, so the client reads `OBSERVABILITY_*` from the
 repository's `.env` itself (stdlib parsing, only its own keys).
 
 ### Local pilot endpoint
 
-The default `http://localhost:8095` is where the central Observatory listens
-when you run it on your own machine while developing it. Nothing in this
-repository listens there. For a quick look at what the emitter sends without
-any backend, a stub is enough:
+With `OBSERVABILITY_MODE=local`, the default destination
+`http://localhost:8095` is where a collector listens when you run one on your
+own machine. Nothing in this repository listens there. For a quick look at
+what the emitter sends without any backend, a stub is enough:
 
 ```bash
 uv run python - <<'PY'
@@ -244,22 +274,24 @@ HTTPServer(("127.0.0.1", 8095), Echo).serve_forever()
 PY
 ```
 
-Then `make observability-snapshot FORCE=1` in another terminal.
+Then `OBSERVABILITY_MODE=local make observability-snapshot FORCE=1` in another
+terminal.
 
-### Pointing at the central Observatory
+### Pointing at a central Observatory
 
 ```env
 OBSERVABILITY_MODE=remote
-OBSERVABILITY_ENDPOINT=https://ai-gateway.company.internal/observability
+OBSERVABILITY_ENDPOINT=https://observatory.example.com
 OBSERVABILITY_API_KEY=...
 ```
 
 One endpoint serves many repositories: `organization`, `project` and
 `repository` are dimensions, not deployments.
 
-## The central Observatory: what `ai-gateway` must implement
+## The central Observatory: what a collector must implement
 
-The contract this emitter speaks, so the backend can be built against it:
+No collector ships with this repository and none is publicly hosted. This is
+the contract the emitter speaks, so you can build your own against it:
 
 | Route | Body | Response |
 |---|---|---|
@@ -271,11 +303,11 @@ The contract this emitter speaks, so the backend can be built against it:
 - Validate with the same models — `extra="forbid"` and the forbidden-key list
   — so a tampered or outdated emitter cannot widen the schema from the outside.
 - Own the work-unit projection (fold events into one row per `work_unit_id`),
-  the storage schema and the dashboards. The previous in-repo implementation
-  (collector, `schema.sql`, projection, Metabase provisioning) is preserved in
-  this repository's history at commit `8884821` and is the natural starting
-  point; note it predates `schema_version = 4` (typed attributes,
-  `activity_observed`, `in_progress_activity`, `trigger`).
+  the storage schema and the dashboards. An earlier in-tree version of this
+  template carried such an implementation (collector, `schema.sql`,
+  projection, Metabase provisioning); it is not part of this repository, and
+  it predated `schema_version = 4` (typed attributes, `activity_observed`,
+  `in_progress_activity`, `trigger`).
 - Reconstruct active engineering time from `occurred_at`, `trigger`,
   `activity_observed.previous_activity_at`, and the session/verification
   brackets. Choose the idle threshold on the backend; the emitter sends a
@@ -288,6 +320,18 @@ The contract this emitter speaks, so the backend can be built against it:
 
 ## Privacy & Data Collection
 
+**Nothing is collected unless you opt in.** With the default
+`OBSERVABILITY_MODE=disabled`, the hooks run and send nothing. When you set
+`local` or `remote`, the emitter sends two record families, `DevelopmentEvent`
+(`POST /events`) and `AiObservation` (`POST /ai-observations`), to the one
+endpoint you configured and to nowhere else. There is no third-party
+destination and no hosted collector behind this repository.
+
+What those records may carry is the **Allowed** list below; the per-event
+fields are in the [Events](#events) table and the complete, closed schema is
+`observability/domain/events.py`. Everything under **Forbidden** has no field
+to travel in.
+
 ### Allowed
 
 ```text
@@ -296,8 +340,13 @@ commit SHAs, timestamps
 counts: commits, merges, files changed, lines added / deleted
 dirty files count, untracked files count
 verification status, attempt, duration
-AI tool name, opaque session id, model when the tool reports it
+AI tool name, opaque session id, provider and model when the tool reports them
+task id, issue id (only when you declare one, e.g. make work-start TASK=ABC-123)
 ```
+
+The schema also reserves `input_tokens`, `output_tokens` and `cost_usd` on
+`AiObservation` for a gateway-side `ai_usage` observation. This emitter does
+not populate them.
 
 ### Forbidden
 
@@ -343,7 +392,9 @@ terminal output (stdout / stderr)
 
 ## Health semantics
 
-`make observability-doctor` reports three separate things:
+With the default `OBSERVABILITY_MODE=disabled`, `make observability-doctor`
+reports telemetry as disabled, as a warning rather than a failure, and skips
+the endpoint probe. Once you opt in it reports three separate things:
 
 ```text
 ✅ client configured    telemetry enabled, endpoint chosen, dimensions inferred, branch and trunk detected
@@ -361,7 +412,8 @@ containers, because there are none to inspect.
 Previous versions of this template included the whole Observatory locally:
 collector (FastAPI) + PostgreSQL + Metabase, started with
 `make observability-up`. The template now ships **emitter-only**; central
-analytics lives in `ai-gateway`.
+analytics lives in a separate collector, which is not included in this
+repository.
 
 If you ran the old stack, remove it:
 
@@ -370,8 +422,9 @@ docker compose -p engineering-delivery-observatory down -v   # containers + volu
 docker rmi observatory-collector 2>/dev/null || true
 ```
 
-Then point `OBSERVABILITY_ENDPOINT` at the central Observatory (or leave the
-localhost default while you run it locally from `ai-gateway`). `.env` keys that
+Then, if you run a collector, set `OBSERVABILITY_MODE=remote` and point
+`OBSERVABILITY_ENDPOINT` at it (or use `OBSERVABILITY_MODE=local` while you run
+one on your own machine). `.env` keys that
 no longer exist — `OBSERVABILITY_DB_*`, `OBSERVABILITY_COLLECTOR_PORT`,
 `METABASE_*` — can be deleted; the client ignores them.
 
@@ -390,6 +443,7 @@ only after its models are updated to the typed shape.
 |---|---|---|
 | doctor: `❌ git post-commit hook missing` | pre-commit stages not installed | `make setup-hooks` |
 | doctor: `❌ Claude Code hooks missing` | `.claude/settings.json` lost the hook entries | restore from git |
+| doctor: `⚠️ telemetry disabled (the default)` | you have not opted in; nothing is sent | expected; set `OBSERVABILITY_MODE=local` or `remote` if you run a collector |
 | doctor: `⚠️ endpoint not configured` | running against the pilot default | set `OBSERVABILITY_ENDPOINT` |
 | doctor: `⚠️ telemetry backend unavailable` | backend down or unreachable | nothing local to fix; snapshots retry |
 | doctor: `⚠️ no integration branch found` | change size cannot be measured | set `OBSERVABILITY_TRUNK_BRANCHES` to the branch you merge into |
@@ -402,4 +456,3 @@ only after its models are updated to the typed shape.
 - `docs/adr/0008-engineering-delivery-observatory.md` — work units derived from git; AI as a dimension
 - `docs/adr/0007-ai-delivery-observatory-scope.md` — development process, not agent runtime
 - `docs/langfuse-tracing.md` — the agent's runtime plane
-- `docs/project-init.md` — a new project from this template

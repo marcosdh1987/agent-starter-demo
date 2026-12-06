@@ -1,13 +1,19 @@
 # Architecture
 
-Version-controlled architecture documentation for the template, in Markdown and
-Mermaid so it renders on GitHub and in Obsidian alike.
+Version-controlled architecture documentation for this repository, in Markdown
+and Mermaid so it renders on GitHub and in Obsidian alike.
+
+The dated documents (baseline, backlog, roadmap, plans, footprint) were
+inherited from the template this repository was generated from. Their
+measurements and commit references were taken there, and where they say "the
+template" they mean this codebase. This repository installs one graph, the
+tool loop without a critic.
 
 | Document | What it answers |
 |---|---|
 | [baseline.md](baseline.md) | T0: what works today, verified; why Studio broke; latent defects with reproductions |
 | [as-is.md](as-is.md) | Diagrams 1–8: context, containers, layer boundaries, invocation, agent-to-agent, persistence, observability |
-| [agent-graphs.md](agent-graphs.md) | Diagram 4: the three graph shapes, **generated** from the compiled graphs (`make graph-export`) |
+| [agent-graphs.md](agent-graphs.md) | Diagram 4: the installed agent graph, **generated** from the compiled graph (`make graph-export`) |
 | [to-be.md](to-be.md) | Diagrams 9–11 (proposed): autonomous runtime, event & visualization pipeline, interop & deployment |
 | [roadmap.md](roadmap.md) | Milestones T0–T8 with designs and exit criteria |
 | [backlog.md](backlog.md) | Prioritised defects and debt, with evidence |
@@ -40,6 +46,6 @@ all in `docs/adr/`. User guides: `docs/usage-levels.md`,
 ## Regenerating
 
 ```bash
-make graph-export          # rewrite agent-graphs.md from the compiled graphs
+make graph-export          # rewrite agent-graphs.md from the compiled graph
 make graph-export CHECK=1  # fail if it is stale (what the test does)
 ```

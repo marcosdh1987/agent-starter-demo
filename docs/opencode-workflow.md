@@ -72,7 +72,7 @@ The default planner uses **OpenCode Zen** (free): run `opencode auth login` once
 extra key needed. Launch with `make opencode` (loads `.env`); check local endpoints
 with `make opencode-doctor`. Other free Zen planners: `opencode/deepseek-v4-flash-free`,
 `opencode/mimo-v2.5-free`, `opencode/north-mini-code-free`. To use NVIDIA NIM instead,
-route through the ai-gateway with one of the configured aliases:
+route through your LLM gateway (LiteLLM) with one of the configured aliases:
 
 ```bash
 OPENCODE_MODEL_PLAN=gateway/nim-nemotron-ultra-550b

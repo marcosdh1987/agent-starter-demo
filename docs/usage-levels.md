@@ -18,7 +18,7 @@ Decision record: `docs/adr/0016-progressive-complexity-as-usage-levels.md`.
 | | Simple | Specialized | Autonomous |
 |---|---|---|---|
 | What it is | One agent answering requests | One agent with its own tools, skills and memory | An agent that also acts on its own and works with other agents |
-| Typical blueprint | `minimal` or `tool_loop` | `tool_loop` or `reflection` | `tool_loop` or `reflection` |
+| Typical graph shape | a single model call, or a tool loop (the installed graph) | a tool loop; a critic can be wired in | a tool loop; a critic can be wired in |
 | Runs as | a script, the CLI, or one API process | one API process | API process plus a scheduler; several agents on a network |
 | Model provider | one | one | one or more |
 | Conversation memory | in-process (default) or off | SQLite file | SQLite, or Postgres when several instances share state |
@@ -32,17 +32,17 @@ Decision record: `docs/adr/0016-progressive-complexity-as-usage-levels.md`.
 The last row is the rule the rest follows from: **a capability you did not turn
 on must not require a service, and must not be loaded.**
 
-A project created with `make init` also starts at the small end in what it
-*contains*: the run inspector, runtime skills and browser automation are not
-copied in unless you pass `WITH=inspector`, `WITH=skills` or `WITH=browser`
-(`docs/project-init.md` → Optional features).
+This repository is already initialized and keeps all three optional features
+(the run inspector, runtime skills and browser automation). Each stays unloaded
+until you use it, and each can be deleted as a unit
+(`docs/building-your-agent.md` → What to delete if you want less).
 
 ## Level 1: simple agent
 
 A simple agent needs four steps and nothing else:
 
 ```bash
-make init NAME=my_agent TYPE=minimal      # 1. initialize the project
+make install && cp .env.example .env      # 1. set up the project
 echo "MODEL_PROVIDER=anthropic" >> .env   # 2. configure a model
 echo "ANTHROPIC_API_KEY=..."    >> .env
 # 3. define tools and prompts (see below)
@@ -51,17 +51,17 @@ make run-question                         # 4. run the agent
 
 Step 3 is two files:
 
-- **Prompts:** `src/<package>/domain/prompts/defaults.py`.
-- **Tools:** write a module under `src/<package>/infrastructure/tools/` and
+- **Prompts:** `src/agent_starter_demo/domain/prompts/defaults.py`.
+- **Tools:** write a module under `src/agent_starter_demo/infrastructure/tools/` and
   return its tools from `build_local_tools(config)` in
   `infrastructure/tools/providers.py`. `docs/adding-tools.md` shows every line.
-  `TYPE=minimal` calls no tools, so with that blueprint this step is the
+  A graph that calls no tools (see `examples/minimal_agent.py`) needs the
   prompt alone.
 
 In code that is the whole agent:
 
 ```python
-from my_agent.agent import Agent
+from agent_starter_demo.agent import Agent
 
 agent = Agent()                       # or Agent(tools=[my_tool])
 answer = agent.run("What is the Eiffel Tower?")
@@ -100,11 +100,11 @@ independent; take the ones the job needs.
 | Local tools | `build_local_tools(config)`, or `Agent(tools=[...])` per entry point | nothing |
 | MCP tools | `MCP_TOOLS_ENABLED=true`, `MCP_SERVER_CONFIG_JSON`, `MCP_TOOL_ALLOWLIST` | the MCP servers you name |
 | A rule the model cannot talk its way past | `Agent(policy=PolicyEngine(...))` | nothing |
-| Several specialisations in one agent | create the project with `WITH=skills`; `build_skill_graph(...)`, see `docs/runtime-skills.md` | a directory of skills |
+| Several specialisations in one agent | `build_skill_graph(...)`, see `docs/runtime-skills.md` | a directory of skills |
 | Named operations for other programs | `build_capability_registry` in `agent.py` | nothing |
 | Structured extraction, review, batch, human-in-the-loop | import the service, see `docs/building-your-agent.md` | per capability |
-| Watching runs locally | create the project with `WITH=inspector`; `INSPECTOR_ENABLED=true`, `make inspector` | a local directory |
-| Reading web pages in a real browser | create the project with `WITH=browser`; `make browser-install`, `BROWSER_ALLOWED_ORIGINS`, add `shared_browser_toolkit().tools` to `build_local_tools`; see `docs/browser-automation.md` | the `browser` extra and Chromium |
+| Watching runs locally | `INSPECTOR_ENABLED=true`, `make inspector` | a local directory |
+| Reading web pages in a real browser | `make browser-install`, `BROWSER_ALLOWED_ORIGINS`, add `shared_browser_toolkit().tools` to `build_local_tools`; see `docs/browser-automation.md` | the `browser` extra and Chromium |
 | Hosted traces and prompt management | `LANGFUSE_ENABLED=true` and keys | a Langfuse instance |
 | An HTTP API | `make run-api` | a port |
 
@@ -159,7 +159,7 @@ breaks one is a regression at level 1, whatever it adds at level 3.
    default to the previous behaviour.
 4. **The Agent Service Contract is stable.** `/health`, `/capabilities` and
    `/invoke` keep their shapes; new fields are additive (ADR-0005).
-5. **`build_graph` keeps its signature** across all three blueprints, so a
+5. **`build_graph` keeps its signature** whatever shape sits behind it, so a
    derived project can change shape without touching `agent.py`.
 6. **Nothing domain-specific.** Tools, policies, schedules and vocabulary for a
    particular industry belong in the derived repository.

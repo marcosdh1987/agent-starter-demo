@@ -16,9 +16,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from pathlib import Path
 
-#: Where events go when nothing is configured: a pilot endpoint on this machine
-#: (the central Observatory running locally, or a stub while developing it).
-#: Nothing in this repository listens there any more.
+#: Where events go in ``local`` mode when no endpoint is set: a pilot endpoint
+#: on this machine (a collector running locally, or a stub while developing
+#: one). Nothing in this repository listens there.
 DEFAULT_LOCAL_ENDPOINT = "http://localhost:8095"
 DEFAULT_TIMEOUT_SECONDS = 2.0
 # Integration branches. Work on these is measured like any other work; the
@@ -31,6 +31,8 @@ class ObservabilityMode(StrEnum):
     LOCAL = "local"
     REMOTE = "remote"
     #: Telemetry off. The lifecycle still works; nothing leaves the machine.
+    #: This is the default: emitting is opt-in, so a fresh clone never sends
+    #: anything until someone sets ``OBSERVABILITY_MODE``.
     DISABLED = "disabled"
 
 
@@ -66,9 +68,9 @@ def read_dotenv(root: Path) -> dict[str, str]:
 
     Hooks are the reason this exists. A git hook and a Claude Code hook inherit
     no shell profile, so configuration a developer wrote in ``.env`` — the file
-    ``make init`` creates and the docs tell them to edit — would be invisible to
-    exactly the code paths that matter most, and a project pointed at the central
-    Observatory would silently keep reporting to localhost.
+    the docs tell them to copy from ``.env.example`` and edit — would be
+    invisible to exactly the code paths that matter most, and a project pointed
+    at the central Observatory would silently keep reporting to localhost.
 
     Parsed with the stdlib rather than python-dotenv to keep the client free of
     runtime dependencies. Only this package's own keys are read; anything else
@@ -109,7 +111,7 @@ def load_config(
     one command without editing a file.
 
     ``repository`` and ``organization_hint`` come from read-only git metadata so
-    a fresh clone reports something meaningful before anyone configures a thing.
+    an enabled emitter reports something meaningful without further settings.
     """
     fallback = read_dotenv(root) if root is not None else {}
 
@@ -117,7 +119,9 @@ def load_config(
         value = os.environ.get(name) or fallback.get(name)
         return value.strip() if value and value.strip() else default
 
-    raw_mode = _env("OBSERVABILITY_MODE", ObservabilityMode.LOCAL.value)
+    # Opt-in: with nothing configured the emitter is off. A fresh clone must
+    # not post anywhere, not even to localhost, before someone asks it to.
+    raw_mode = _env("OBSERVABILITY_MODE", ObservabilityMode.DISABLED.value)
     try:
         mode = ObservabilityMode(str(raw_mode).lower())
     except ValueError:

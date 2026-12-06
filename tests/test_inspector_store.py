@@ -17,9 +17,9 @@ from typing import Any
 
 import pytest
 
-from langchain_agent.domain.execution.events import EventType, ExecutionEvent
-from langchain_agent.domain.execution.topology import GraphEdge, GraphTopology
-from langchain_agent.infrastructure.inspector.store import (
+from agent_starter_demo.domain.execution.events import EventType, ExecutionEvent
+from agent_starter_demo.domain.execution.topology import GraphEdge, GraphTopology
+from agent_starter_demo.infrastructure.inspector.store import (
     InvalidRunIdError,
     JsonlRunStore,
 )
@@ -230,7 +230,7 @@ class TestTopology:
 
 
 def test_a_run_pruned_mid_listing_is_skipped_not_an_error(tmp_path):
-    from langchain_agent.infrastructure.inspector.store import _newest_first
+    from agent_starter_demo.infrastructure.inspector.store import _newest_first
 
     real = tmp_path / "a.jsonl"
     real.write_text("")
@@ -239,7 +239,7 @@ def test_a_run_pruned_mid_listing_is_skipped_not_an_error(tmp_path):
 
 
 def test_an_unreadable_topology_reads_as_absent(tmp_path):
-    from langchain_agent.infrastructure.inspector.store import JsonlRunStore
+    from agent_starter_demo.infrastructure.inspector.store import JsonlRunStore
 
     store = JsonlRunStore(tmp_path)
     (tmp_path / "graphs").mkdir()
@@ -249,8 +249,8 @@ def test_an_unreadable_topology_reads_as_absent(tmp_path):
 
 
 def test_topology_writes_leave_no_temporary_files(tmp_path):
-    from langchain_agent.domain.execution.topology import GraphEdge, GraphTopology
-    from langchain_agent.infrastructure.inspector.store import JsonlRunStore
+    from agent_starter_demo.domain.execution.topology import GraphEdge, GraphTopology
+    from agent_starter_demo.infrastructure.inspector.store import JsonlRunStore
 
     topology = GraphTopology(
         nodes=("a", "b"), edges=(GraphEdge(source="a", target="b"),)

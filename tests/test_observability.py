@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.infrastructure import observability
-from langchain_agent.infrastructure.observability import (
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.infrastructure import observability
+from agent_starter_demo.infrastructure.observability import (
     build_langfuse_callbacks,
     build_run_config,
 )

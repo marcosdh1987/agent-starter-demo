@@ -1,6 +1,11 @@
-# Last governance sync from the upstream template (make template-sync).
+# Governance provenance.
+#
+# The governance layer listed under `paths` was last taken from release v0.8.0
+# of the private template this repository was generated from. That template is
+# not public and is not needed to use this repository, so its commit id is
+# deliberately omitted. `make template-sync` rewrites this file when you sync
+# from a governance repository of your own (docs/template-sync.md).
 ref: v0.8.0
-commit: 429cc40
 date: 2026-08-23
 tool: all
 paths:

@@ -5,9 +5,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from langchain_agent.skills_sync.discovery import discover_skills
-from langchain_agent.skills_sync.linker import link_tool
-from langchain_agent.skills_sync.models import ToolSpec
+from agent_starter_demo.skills_sync.discovery import discover_skills
+from agent_starter_demo.skills_sync.linker import link_tool
+from agent_starter_demo.skills_sync.models import ToolSpec
 
 
 def _seed_repo(root: Path) -> None:

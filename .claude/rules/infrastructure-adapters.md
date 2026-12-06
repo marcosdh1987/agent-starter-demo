@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/langchain_agent/infrastructure/**/*.py"
+  - "src/agent_starter_demo/infrastructure/**/*.py"
 ---
 
 # Infrastructure layer

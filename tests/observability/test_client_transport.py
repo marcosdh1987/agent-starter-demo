@@ -27,8 +27,18 @@ from tests.observability.conftest import event, git_run, observation
 # -- configuration ------------------------------------------------------------
 
 
-def test_the_default_mode_is_a_local_pilot_endpoint(monkeypatch):
+def test_telemetry_is_off_until_someone_opts_in(monkeypatch):
+    """A fresh clone sends nothing: emitting is opt-in, never the default."""
     monkeypatch.delenv("OBSERVABILITY_MODE", raising=False)
+    monkeypatch.delenv("OBSERVABILITY_ENDPOINT", raising=False)
+    config = load_config(repository="checkout-api")
+    assert config.mode is ObservabilityMode.DISABLED
+    assert not config.enabled
+    assert isinstance(build_sink(config), NullSink)
+
+
+def test_local_mode_defaults_to_a_pilot_endpoint_on_this_machine(monkeypatch):
+    monkeypatch.setenv("OBSERVABILITY_MODE", "local")
     monkeypatch.delenv("OBSERVABILITY_ENDPOINT", raising=False)
     config = load_config(repository="checkout-api")
     assert config.mode is ObservabilityMode.LOCAL
@@ -39,12 +49,10 @@ def test_the_default_mode_is_a_local_pilot_endpoint(monkeypatch):
 
 def test_pointing_at_the_central_observatory_changes_only_the_endpoint(monkeypatch):
     monkeypatch.setenv("OBSERVABILITY_MODE", "remote")
-    monkeypatch.setenv(
-        "OBSERVABILITY_ENDPOINT", "https://observability.company.internal/"
-    )
+    monkeypatch.setenv("OBSERVABILITY_ENDPOINT", "https://observatory.example.com/")
     config = load_config(repository="checkout-api")
     assert config.mode is ObservabilityMode.REMOTE
-    assert config.endpoint == "https://observability.company.internal"
+    assert config.endpoint == "https://observatory.example.com"
     assert config.endpoint_explicit is True
     assert config.repository == "checkout-api"
 
@@ -59,17 +67,17 @@ def test_dimensions_are_inferred_from_git_without_any_configuration(
 
     for name in ("OBSERVABILITY_ORGANIZATION", "OBSERVABILITY_PROJECT"):
         monkeypatch.delenv(name, raising=False)
-    remote = "git@github.com:marcosdh1987/bot-trello-v1.git"
+    remote = "git@github.com:acme/checkout-api.git"
     git_run(git_repo, "remote", "add", "origin", remote)
 
     config = build_bundle(git_repo).config
 
-    assert config.repository == "bot-trello-v1"
-    assert config.project == "bot-trello-v1"
-    assert config.organization == "marcosdh1987"
+    assert config.repository == "checkout-api"
+    assert config.project == "checkout-api"
+    assert config.organization == "acme"
     assert remote not in str(config)
     assert "github.com" not in str(config)
-    assert git.organization_hint(git_repo) == "marcosdh1987"
+    assert git.organization_hint(git_repo) == "acme"
 
 
 def test_an_unrecognised_mode_disables_telemetry_rather_than_failing(monkeypatch):
@@ -218,7 +226,7 @@ def test_dotenv_supplies_settings_a_hook_would_otherwise_never_see(
     (tmp_path / ".env").write_text(
         "# a comment\n"
         "OBSERVABILITY_MODE=remote\n"
-        'OBSERVABILITY_ENDPOINT="https://observability.company.internal"\n'
+        'OBSERVABILITY_ENDPOINT="https://observatory.example.com"\n'
         "export OBSERVABILITY_PROJECT=payments\n"
         "ANTHROPIC_API_KEY=not-ours-to-read\n"
     )
@@ -226,7 +234,7 @@ def test_dotenv_supplies_settings_a_hook_would_otherwise_never_see(
     config = load_config(repository="payments-agent", root=tmp_path)
 
     assert config.mode is ObservabilityMode.REMOTE
-    assert config.endpoint == "https://observability.company.internal"
+    assert config.endpoint == "https://observatory.example.com"
     assert config.project == "payments"
 
 
@@ -239,7 +247,7 @@ def test_a_real_environment_variable_beats_dotenv(tmp_path, monkeypatch):
 
 
 def test_a_blank_dotenv_value_falls_through_to_the_default(tmp_path, monkeypatch):
-    """`make init` writes the keys empty; empty must not mean empty-string."""
+    """`.env.example` ships the keys empty; empty must not mean empty-string."""
     monkeypatch.delenv("OBSERVABILITY_PROJECT", raising=False)
     (tmp_path / ".env").write_text("OBSERVABILITY_PROJECT=\n")
 

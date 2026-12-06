@@ -5,16 +5,17 @@ description: Use when an agent must read or operate a website through a real bro
 
 # Building a browser-backed agent
 
-Knowledge from building `bot-notion-v1`, a LangGraph agent that operates a
-Notion guest account through Playwright, turned into a reusable capability in
-this template. Read this file first. Open a reference only when the task
-touches its topic.
+Knowledge from a production browser agent built from this template, a
+LangGraph agent that operates a Notion guest account through Playwright,
+turned into a reusable capability in this template. Read this file first.
+Open a reference only when the task touches its topic.
 
 **Evidence labels**, used in every file of this skill:
 
-- **[proven: bot-notion-v1]**: hit and fixed in that project, with tests or a
-  recorded live run.
-- **[proven: template]**: enforced by a test in this repository; the test is named.
+- **[proven: production]**: hit and fixed in a production browser agent built
+  from this template (not public), with tests or a recorded live run.
+- **[proven: template]**: enforced by a test in this repository; the test is
+  named. In this skill "the template" means the code in this repository.
 - **[guidance]**: sound practice that neither project has exercised yet.
   Verify it before relying on it.
 
@@ -29,36 +30,34 @@ Choose the first option that works:
    is enough.
 3. **A browser** when the content is rendered by JavaScript, needs a signed-in
    session the API does not offer, or is only reachable through the UI.
-   `bot-notion-v1` needed one because a guest account is paywalled on the
-   Notion API but works in the web UI **[proven: bot-notion-v1]**.
+   The production agent needed one because a guest account is paywalled on
+   the Notion API but works in the web UI **[proven: production]**.
 
 Automate only sites and accounts you are authorized to use, and respect their
 terms and rate limits. Do not extract cookies, reuse a site's private
-endpoints, or automate a sign-in **[proven: bot-notion-v1, ADR-0004 there]**.
+endpoints, or automate a sign-in **[proven: production]**.
 
 ## 2. Enable the capability
 
-The capability is opt-in. A project without it carries no browser code, no
-Playwright dependency and no browser tool schema.
+The capability is opt-in. This repository includes the browser code, and it
+stays inert until you enable it: no Playwright in the default install, no
+browser module imported and no browser tool schema.
 
 ```bash
-# New project
-make init NAME=my_agent TYPE=tool_loop WITH=browser          # add ,skills for runtime skills
-# Existing project created without it: docs/project-init.md -> "Adding one later", FEATURE=browser
 make browser-install        # the browser extra + Chromium; never part of the default install
 echo 'BROWSER_ALLOWED_ORIGINS=https://status.example.com' >> .env
 make browser-smoke          # real Chromium against a local app: proves the install
 ```
 
-Check first: if `src/langchain_agent/infrastructure/browser/` does not exist,
-the project was created without the feature. Say so, and either add it with
-the recipe above or confirm with the user that a browser is really needed
-(section 1) before writing browser code by hand.
+Check first: if `src/agent_starter_demo/infrastructure/browser/` does not exist,
+the capability was deleted from this project. Say so, and confirm with the
+user that a browser is really needed (section 1) before restoring it or
+writing browser code by hand.
 
 Then bind the tool in `build_local_tools` (`infrastructure/tools/providers.py`):
 
 ```python
-from langchain_agent.infrastructure.tools.browser import shared_browser_toolkit
+from agent_starter_demo.infrastructure.tools.browser import shared_browser_toolkit
 
 def build_local_tools(config):
     return [*shared_browser_toolkit().tools]  # one per process; launches on first call
@@ -68,7 +67,7 @@ def build_local_tools(config):
 returns the same toolkit every time **[proven: template, `TestSharedToolkit`]**.
 A fresh `build_browser_toolkit()` there would mean a browser per build, and a
 second Chromium on the same persistent profile fails on its lock
-**[proven: bot-notion-v1]**.
+**[proven: production]**.
 
 What exists, by layer:
 
@@ -84,16 +83,14 @@ What exists, by layer:
 | Infrastructure | `infrastructure/tools/browser.py` | `read_web_page`, `build_browser_toolkit` |
 
 `docs/browser-automation.md` is the user guide and `examples/browser_agent.py`
-the worked example. Both exist only in a project with the feature; without
-it, read them in a checkout of the template repository this project was
-created from.
+the worked example.
 
 ## 3. The rules that matter most
 
 1. **The thread that creates the browser is the only one that touches it.**
    Sync Playwright is thread-bound, and LangGraph's stock `ToolNode` runs
    tools on executor threads. Run every browser operation as a job on
-   `BrowserWorker`. **[proven: bot-notion-v1; template:
+   `BrowserWorker`. **[proven: production; template:
    `test_without_the_worker_a_thread_bound_page_breaks_in_the_tool_node`]**
    → `references/threading-and-lifecycle.md`
 2. **One tool call is one job, and only plain data leaves it.** Never return
@@ -101,7 +98,7 @@ created from.
    `TestPlaywrightPageSource`, `TestInsideTheAgent`]**
 3. **The model proposes; code decides.** Every URL passes `OriginPolicy`
    before navigation and again after redirects. Write tools go through an
-   approval pipeline. **[proven: bot-notion-v1, template]** A read-only tool
+   approval pipeline. **[proven: production, template]** A read-only tool
    is still not a read-only browser: an allowed page's scripts send what they
    like unless `BROWSER_NETWORK_POLICY=strict`, and even strict mode misses a
    worker's WebSocket and WebRTC, so a signed-in agent that must not change
@@ -115,17 +112,17 @@ created from.
    template, `TestFence`,
    `test_nothing_the_page_author_wrote_is_outside_the_fence`]**
 5. **Every browser tool returns an envelope.** An uncaught Playwright timeout
-   ends the whole run. **[proven: bot-notion-v1, twice]** →
+   ends the whole run. **[proven: production, twice]** →
    `references/errors-and-testing.md`
 6. **Timeouts nest:** one read's budget (navigation, ready wait and
    settling share it) < worker call < `MAX_WALL_CLOCK_SECONDS` < the caller's
-   own timeout. **[proven: bot-notion-v1]**
+   own timeout. **[proven: production]**
 7. **Sessions live outside the repository** and are created by a person
-   signing in by hand. **[proven: bot-notion-v1]** →
+   signing in by hand. **[proven: production]** →
    `references/sessions-and-profiles.md`
 8. **Extraction is deterministic code, not inference.** Parse the rendered
    HTML with pure functions tested on fixtures; send the model results, not
-   the DOM. **[proven: bot-notion-v1]** →
+   the DOM. **[proven: production]** →
    `references/extraction-and-selectors.md`
 9. **A page that loaded is not an observation yet.** An HTTP error, or a
    page that never shows its ready selector (still loading, or a sign-in
@@ -135,7 +132,7 @@ created from.
    `references/extraction-and-selectors.md`
 10. **A green offline gate does not prove the live site works.** Selectors
    break when the site changes; only the opt-in live test shows it.
-   **[proven: bot-notion-v1]**
+   **[proven: production]**
 
 ## 4. Going beyond `read_web_page`
 

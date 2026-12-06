@@ -8,14 +8,14 @@ asserted exhaustively without starting a server.
 import pytest
 from pydantic import ValidationError
 
-from langchain_agent.domain.service_contract import (
+from agent_starter_demo.domain.service_contract import (
     CapabilityArgumentError,
     CapabilityRequest,
     CapabilitySpec,
     ServiceManifest,
     UnknownCapabilityError,
 )
-from langchain_agent.domain.tools.errors import (
+from agent_starter_demo.domain.tools.errors import (
     ErrorCategory,
     ResultStatus,
     ToolResultEnvelope,

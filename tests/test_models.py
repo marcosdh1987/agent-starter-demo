@@ -7,9 +7,9 @@ from unittest.mock import MagicMock, patch
 
 from pydantic import SecretStr
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.infrastructure.model.embeddings import build_embeddings
-from langchain_agent.infrastructure.model.llm import build_llm
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.infrastructure.model.embeddings import build_embeddings
+from agent_starter_demo.infrastructure.model.llm import build_llm
 
 
 def _module(name: str, **attrs) -> ModuleType:
@@ -42,7 +42,7 @@ def test_build_llm_uses_ollama_factory():
         _env_file=None,
         model_provider="ollama",
         model_name="llama3.1",
-        ollama_base_url="http://192.168.0.15:11434",
+        ollama_base_url="http://192.168.1.60:11434",
         temperature=0.1,
     )
 
@@ -52,7 +52,7 @@ def test_build_llm_uses_ollama_factory():
     assert llm == "ollama-llm"
     mock_chat_ollama.assert_called_once_with(
         model="llama3.1",
-        base_url="http://192.168.0.15:11434",
+        base_url="http://192.168.1.60:11434",
         temperature=0.1,
     )
 
@@ -157,7 +157,7 @@ def test_build_llm_uses_the_openai_client_for_lmstudio():
         _env_file=None,
         model_provider="lmstudio",
         model_name="qwen/qwen3.6-35b-a3b",
-        lmstudio_base_url="http://192.168.0.223:1234/v1",
+        lmstudio_base_url="http://192.168.1.50:1234/v1",
         temperature=0.1,
     )
 
@@ -167,7 +167,7 @@ def test_build_llm_uses_the_openai_client_for_lmstudio():
     assert llm == "lmstudio-llm"
     mock_chat_openai.assert_called_once_with(
         model="qwen/qwen3.6-35b-a3b",
-        base_url="http://192.168.0.223:1234/v1",
+        base_url="http://192.168.1.50:1234/v1",
         api_key=SecretStr("lm-studio"),
         temperature=0.1,
     )
@@ -204,7 +204,7 @@ def test_build_embeddings_uses_the_openai_client_for_lmstudio():
         _env_file=None,
         embedding_provider="lmstudio",
         embedding_model="text-embedding-nomic-embed-text-v1.5",
-        lmstudio_base_url="http://192.168.0.223:1234/v1",
+        lmstudio_base_url="http://192.168.1.50:1234/v1",
     )
 
     with patch.dict(sys.modules, {"langchain_openai": fake_module}):
@@ -213,7 +213,7 @@ def test_build_embeddings_uses_the_openai_client_for_lmstudio():
     assert embedder == "lmstudio-embeddings"
     mock_embeddings.assert_called_once_with(
         model="text-embedding-nomic-embed-text-v1.5",
-        base_url="http://192.168.0.223:1234/v1",
+        base_url="http://192.168.1.50:1234/v1",
         api_key=SecretStr("lm-studio"),
         check_embedding_ctx_length=False,
     )

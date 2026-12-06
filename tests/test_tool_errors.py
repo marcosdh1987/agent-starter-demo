@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from langchain_agent.domain.tools.errors import (
+from agent_starter_demo.domain.tools.errors import (
     ErrorCategory,
     ResultStatus,
     ToolResultEnvelope,

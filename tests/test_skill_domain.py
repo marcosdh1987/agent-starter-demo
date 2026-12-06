@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from langchain_agent.domain.policy.preconditions import HookOutcome
-from langchain_agent.domain.skills import (
+from agent_starter_demo.domain.policy.preconditions import HookOutcome
+from agent_starter_demo.domain.skills import (
     ActivationSource,
     SkillActivation,
     SkillGrants,
@@ -18,7 +18,7 @@ from langchain_agent.domain.skills import (
     render_active_skills,
     render_catalog,
 )
-from langchain_agent.domain.tools.errors import ErrorCategory
+from agent_starter_demo.domain.tools.errors import ErrorCategory
 
 
 def _skill(**overrides):

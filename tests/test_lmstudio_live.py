@@ -20,11 +20,11 @@ import os
 
 import pytest
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.tools.choice import ToolChoice
-from langchain_agent.infrastructure.graph.nodes import _serialize_tool_choice
-from langchain_agent.infrastructure.model.embeddings import build_embeddings
-from langchain_agent.infrastructure.model.llm import build_llm
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.tools.choice import ToolChoice
+from agent_starter_demo.infrastructure.graph.nodes import _serialize_tool_choice
+from agent_starter_demo.infrastructure.model.embeddings import build_embeddings
+from agent_starter_demo.infrastructure.model.llm import build_llm
 
 pytestmark = [
     pytest.mark.integration,

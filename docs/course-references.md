@@ -9,8 +9,8 @@ Read first:
 - https://docs.langchain.com/oss/python/langchain/overview
 
 Then inspect in the template:
-- `src/langchain_agent/infrastructure/model/llm.py`
-- `src/langchain_agent/agent.py`
+- `src/agent_starter_demo/infrastructure/model/llm.py`
+- `src/agent_starter_demo/agent.py`
 
 Focus:
 - Model setup
@@ -22,9 +22,9 @@ Read:
 - https://docs.langchain.com/oss/python/langgraph/overview
 
 Then inspect:
-- `src/langchain_agent/infrastructure/graph/state.py`
-- `src/langchain_agent/infrastructure/graph/nodes.py`
-- `src/langchain_agent/infrastructure/graph/builder.py`
+- `src/agent_starter_demo/infrastructure/graph/state.py`
+- `src/agent_starter_demo/infrastructure/graph/nodes.py`
+- `src/agent_starter_demo/infrastructure/graph/builder.py`
 
 Focus:
 - State-driven orchestration
@@ -37,9 +37,9 @@ Read:
 - https://docs.langchain.com/oss/python/langchain/mcp
 
 Then inspect:
-- `src/langchain_agent/infrastructure/tools/providers.py`
-- `src/langchain_agent/infrastructure/tools/wikipedia.py`
-- `src/langchain_agent/infrastructure/tools/mcp.py`
+- `src/agent_starter_demo/infrastructure/tools/providers.py`
+- `src/agent_starter_demo/infrastructure/tools/wikipedia.py`
+- `src/agent_starter_demo/infrastructure/tools/mcp.py`
 
 Focus:
 - Runtime tool resolution
@@ -53,7 +53,7 @@ Read:
 
 Then inspect:
 - `interface/api/app.py`
-- `src/langchain_agent/infrastructure/observability.py`
+- `src/agent_starter_demo/infrastructure/observability.py`
 - `docs/langfuse-tracing.md`
 
 Focus:
@@ -67,7 +67,7 @@ Read:
 - `docs/domain-patterns.md`
 
 Then inspect:
-- `src/langchain_agent/domain/workflows/`
+- `src/agent_starter_demo/domain/workflows/`
 
 Focus:
 - Structured state transitions
@@ -76,8 +76,8 @@ Focus:
 
 ## Learning Path Level 6: Anthropic-Native Primitives
 
-The exam behind `docs/certification-map.md` names Anthropic primitives directly.
-LangChain abstracts and renames each of them, so this level reads both columns.
+The Anthropic API names its primitives directly. LangChain abstracts and
+renames each of them, so this level reads both vocabularies.
 
 Read:
 - https://platform.claude.com/docs/en/api/messages
@@ -85,8 +85,8 @@ Read:
 - `docs/adr/0002-anthropic-native-dual-track.md`
 
 Then inspect:
-- `src/langchain_agent/domain/model_catalog.py`
-- `src/langchain_agent/infrastructure/model/llm.py`
+- `src/agent_starter_demo/domain/model_catalog.py`
+- `src/agent_starter_demo/infrastructure/model/llm.py`
 
 Focus:
 - Where a Claude call differs from an OpenAI or Gemini call, and where it does not
@@ -98,41 +98,25 @@ Focus:
 
 Read:
 - https://platform.claude.com/docs/en/build-with-claude/structured-outputs
-- `docs/certification-map.md` → Domain 4
 
 Then inspect:
-- `src/langchain_agent/domain/extraction/schemas.py`
-- `src/langchain_agent/domain/extraction/validation.py`
-- `src/langchain_agent/application/extraction_service.py`
+- `src/agent_starter_demo/domain/extraction/schemas.py`
+- `src/agent_starter_demo/domain/extraction/validation.py`
+- `src/agent_starter_demo/application/extraction_service.py`
 
 Focus:
 - Why a strict schema eliminates syntax errors and nothing else
 - Extracting a figure twice so a pure function can detect the discrepancy
 - When a retry is worth a turn, and when the answer is a human
 
-Notebook: `notebooks/D4_PromptEngineering_StructuredOutput.ipynb`, section 5.
-
 ## Learning Path Level 8: Context and Reliability
 
-Read:
-- `docs/certification-map.md` → Domain 5
-
-Then inspect:
-- `src/langchain_agent/domain/context/`
-- `src/langchain_agent/domain/evidence/`
-- `src/langchain_agent/domain/orchestration/failure.py`
+Inspect:
+- `src/agent_starter_demo/domain/context/`
+- `src/agent_starter_demo/domain/evidence/`
+- `src/agent_starter_demo/domain/orchestration/failure.py`
 
 Focus:
 - What survives summarisation, and what has to be kept out of it
 - What a coordinator needs to be told when a subagent dies
 - Saying which parts of a report are thin, rather than presenting gaps as answers
-
-Notebook: `notebooks/D5_ContextManagement_Reliability.ipynb`.
-
-## Studying for the certification
-
-Levels 6–8 above, `docs/certification-map.md`, the `D1`–`D5` notebooks and the
-`learning/` package are **study material for the template repository**.
-`make init` removes all of it when you start a project, so if these files are
-absent you are in an initialized project — the material is still in the
-template.

@@ -22,25 +22,25 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage, HumanMessage
 
-from langchain_agent.config import AgentConfig
-from langchain_agent.domain.execution.events import (
+from agent_starter_demo.config import AgentConfig
+from agent_starter_demo.domain.execution.events import (
     EventStatus,
     EventType,
     ExecutionEvent,
 )
-from langchain_agent.domain.execution.topology import (
+from agent_starter_demo.domain.execution.topology import (
     END_NODE,
     START_NODE,
     GraphEdge,
     GraphTopology,
 )
-from langchain_agent.infrastructure.graph.builder import build_graph
-from langchain_agent.infrastructure.inspector import (
+from agent_starter_demo.infrastructure.graph.builder import build_graph
+from agent_starter_demo.infrastructure.inspector import (
     JsonlRunStore,
     RecordingGraphRunner,
 )
-from langchain_agent.interface.inspector import app as app_module
-from langchain_agent.interface.inspector.app import create_app
+from agent_starter_demo.interface.inspector import app as app_module
+from agent_starter_demo.interface.inspector.app import create_app
 
 _T0 = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -356,8 +356,8 @@ class TestAgainstARecordedRun:
         store = JsonlRunStore(tmp_path)
         with ExitStack() as stack:
             for target in (
-                "langchain_agent.infrastructure.graph.nodes.build_llm",
-                "langchain_agent.infrastructure.graph.builder.build_llm",
+                "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+                "agent_starter_demo.infrastructure.graph.builder.build_llm",
             ):
                 try:
                     stack.enter_context(patch(target, return_value=llm))
@@ -403,7 +403,7 @@ class TestEntryPoint:
     @pytest.fixture
     def served(self, monkeypatch) -> list[dict[str, Any]]:
         main_module = importlib.import_module(
-            "langchain_agent.interface.inspector.__main__"
+            "agent_starter_demo.interface.inspector.__main__"
         )
         calls: list[dict[str, Any]] = []
 
@@ -415,7 +415,7 @@ class TestEntryPoint:
 
     def test_it_serves_on_loopback_by_default(self, served, tmp_path, capsys):
         main_module = importlib.import_module(
-            "langchain_agent.interface.inspector.__main__"
+            "agent_starter_demo.interface.inspector.__main__"
         )
 
         assert main_module.main(["--dir", str(tmp_path)]) == 0
@@ -429,7 +429,7 @@ class TestEntryPoint:
     def test_a_non_loopback_host_is_warned_about(self, served, tmp_path, capsys):
         """Every recorded prompt preview would be published to that network."""
         main_module = importlib.import_module(
-            "langchain_agent.interface.inspector.__main__"
+            "agent_starter_demo.interface.inspector.__main__"
         )
 
         main_module.main(
@@ -446,8 +446,8 @@ def test_a_foreign_host_header_is_refused(tmp_path):
     """DNS rebinding: another origin resolving to 127.0.0.1 still sends its Host."""
     from fastapi.testclient import TestClient
 
-    from langchain_agent.infrastructure.inspector.store import JsonlRunStore
-    from langchain_agent.interface.inspector.app import LOOPBACK_HOSTS, create_app
+    from agent_starter_demo.infrastructure.inspector.store import JsonlRunStore
+    from agent_starter_demo.interface.inspector.app import LOOPBACK_HOSTS, create_app
 
     client = TestClient(create_app(JsonlRunStore(tmp_path)))
 
@@ -474,7 +474,7 @@ def test_a_foreign_host_header_is_refused(tmp_path):
 )
 def test_host_names_are_parsed_including_ipv6_literals(header, expected):
     """Review of PR #14: Starlette 0.52 split ``[::1]:8765`` on the first ``:``."""
-    from langchain_agent.interface.inspector.app import host_name
+    from agent_starter_demo.interface.inspector.app import host_name
 
     assert host_name(header) == expected
 
@@ -482,8 +482,8 @@ def test_host_names_are_parsed_including_ipv6_literals(header, expected):
 def test_an_ipv6_bound_inspector_answers_its_own_host(tmp_path):
     from fastapi.testclient import TestClient
 
-    from langchain_agent.infrastructure.inspector.store import JsonlRunStore
-    from langchain_agent.interface.inspector.app import create_app
+    from agent_starter_demo.infrastructure.inspector.store import JsonlRunStore
+    from agent_starter_demo.interface.inspector.app import create_app
 
     client = TestClient(create_app(JsonlRunStore(tmp_path)))
 

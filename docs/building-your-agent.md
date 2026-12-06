@@ -1,15 +1,15 @@
-# Building your agent on this template
+# Building your agent on this repository
 
-This repository ships one agent — a reflection loop with tools, escalation and
-memory — plus a library of optional capabilities around it. This page is about
+This repository ships one agent — a tool loop with escalation and memory, and
+no critic — plus a library of optional capabilities around it. This page is about
 using it as a **base** rather than as a finished product: what you actually need,
 what is opt-in, and where to cut.
 
-The short version: `from langchain_agent.agent import Agent` pulls in 39 modules
+The short version: `from agent_starter_demo.agent import Agent` pulls in 39 modules
 of this package, 28 of them actual code and the rest package `__init__` files.
 Everything beyond that is a library you import when you want it.
 
-If you are deciding how much of the template you need, start with
+If you are deciding how much of this repository you need, start with
 `docs/usage-levels.md`: it sorts every capability into three levels (simple,
 specialized, autonomous) and says what each one requires.
 
@@ -22,8 +22,8 @@ loads an opt-in dependency or reaches for the network.
 uv run python -c "
 import sys
 before = set(sys.modules)
-from langchain_agent.agent import Agent
-loaded = {m for m in set(sys.modules) - before if m.startswith('langchain_agent')}
+from agent_starter_demo.agent import Agent
+loaded = {m for m in set(sys.modules) - before if m.startswith('agent_starter_demo')}
 print(len(loaded)); print(*sorted(loaded), sep='\n')
 "
 ```
@@ -62,9 +62,9 @@ checkpointer. Pass a `thread_id` to continue a conversation (ADR-0015).
 
 These are libraries. They are imported only if you import them, and none of them
 is reachable from `Agent()`. The last three rows of the table, runtime skills,
-the inspector and the browser, are also left out of a project created by
-`make init` unless it was run with `WITH=skills`, `WITH=inspector` or
-`WITH=browser`.
+the inspector and the browser, are optional features: this repository keeps all
+three, and each can be deleted as a unit (see "What to delete if you want
+less").
 
 | Want to… | Import |
 |---|---|
@@ -83,14 +83,9 @@ the inspector and the browser, are also left out of a project created by
 | Watch runs as a graph, offline | set `INSPECTOR_ENABLED=true`, then `make inspector` — `infrastructure/inspector/`, see `docs/agent-inspector.md` |
 | Read web pages in a real browser (JavaScript-rendered, signed-in, watched over time) | `infrastructure/tools/browser.py` (`build_browser_toolkit`) — see `docs/browser-automation.md` and the `build_browser_agent` development skill |
 
-Two subpackages are **not product code at all** and never ship in the wheel:
+One subpackage is **not product code at all** and never ships in the wheel:
 
 - `skills_sync/` — the harness engine that generates `.claude/`, `.opencode/`, etc.
-
-And one directory sits outside `src/` entirely: `learning/`, the study material
-for the Claude Certified Architect exam. It is outside the package precisely so
-`make init` can delete it — a new project should not carry exam material.
-Nothing in the agent imports it; the dependency runs one way.
 
 ## The four seams worth knowing
 
@@ -105,7 +100,7 @@ can build a differently-shaped agent without touching the base.
 
 That means your graph can have its own nodes, its own edges, and its own state
 keys. `examples/minimal_agent.py` is a working one — a single model call, no
-reflection, no tools — that reuses the config, the model factory, the tracer and
+tool loop — that reuses the config, the model factory, the tracer and
 the stop-reason policy unchanged.
 
 ```bash
@@ -113,6 +108,17 @@ uv run python examples/minimal_agent.py "What is the Eiffel Tower?"
 ```
 
 Start there when your agent's shape differs from the default.
+
+**Adding a critic.** The installed graph ends a finished turn at END; nothing
+judges the answer. The building blocks of a reflection loop are in the
+repository and deliberately not wired: the pure policy in
+`domain/reflection.py`, the `reflect` node and `route_after_reflect` that
+`_build_nodes` returns (`infrastructure/graph/nodes.py`), the reflection prompt
+in `domain/prompts/defaults.py` (Langfuse name `agent-reflection`), and
+`MAX_ITERATIONS`, which caps a reflection loop and has no effect on the tool
+loop. Wiring them is one node and two edges in `builder.py`: add `reflect`,
+send a finished turn to it instead of END, and route out of it with
+`route_after_reflect`. It roughly doubles the model calls per turn.
 
 **The `build_graph` contract.** `agent.py` imports `build_graph` from
 `infrastructure/graph/builder.py` and calls it one way, whatever shape sits
@@ -122,15 +128,14 @@ behind it:
 build_graph(config, tools, checkpointer=..., policy=..., tool_choice=...)
 ```
 
-So every builder — the three blueprints in `blueprints/`, and any you write —
-must accept `policy`, `facts_from_state` and `tool_choice` as **keyword-only
-parameters defaulting to `None`**, even when the shape has no use for them. The
-`minimal` blueprint makes no tool calls and ignores all three; it still declares
-them, because the alternative is `Agent` special-casing each blueprint. A
-builder missing one raises `TypeError` the first time a generated project
-constructs its agent. `tests/test_init_blueprints.py` checks the signature and
-an actual `build_graph(...)` call for all three shapes, so the contract breaks
-in CI rather than in someone's new project.
+So every builder — the shipped tool-loop graph, and any you write — must
+accept `policy`, `facts_from_state` and `tool_choice` as **keyword-only
+parameters defaulting to `None`**, even when the shape has no use for them. A
+graph that makes no tool calls ignores all three; it still declares them,
+because the alternative is `Agent` special-casing each shape. A builder missing
+one raises `TypeError` the first time the agent is constructed.
+`tests/test_graph.py` calls the shipped builder directly, so a broken contract
+fails in CI rather than at runtime.
 
 `langgraph.json` does **not** name `build_graph`: the LangGraph Agent Server
 accepts factories of at most two parameters and calls them on every request.
@@ -188,7 +193,7 @@ Read `docs/agent-network.md` when you want several agents talking to each other.
 
 ## A worked path: your own agent
 
-1. **Copy `examples/minimal_agent.py`.** It is ~80 lines and already correct.
+1. **Copy `examples/minimal_agent.py`.** It is about 120 lines and already correct.
 2. **Change the graph.** Add your nodes, your edges, your state keys. Keep the
    escalation branch — a response truncated at `max_tokens` must not be returned
    as though it were complete.
@@ -216,7 +221,9 @@ by construction, and `make check` will tell you immediately if you were wrong.
 
 The one caveat: `domain/orchestration/loop.py` and `domain/tools/errors.py` are
 no longer optional. The graph routes on the first and the Wikipedia tool returns
-the second.
+the second. `domain/reflection.py` is imported by `infrastructure/graph/nodes.py`
+even though the installed graph does not wire the critic, so deleting it means
+deleting the `reflect` node function with it.
 
 ## Where to read next
 
@@ -224,4 +231,3 @@ the second.
 - `docs/agent-network.md` — the service contract, and several agents on one network
 - `docs/api-patterns.md` — endpoint shapes, including sessions and fork
 - `.github/domain-boundaries.md` — the layer rules in full
-- `docs/certification-map.md` — if you are also studying for the exam

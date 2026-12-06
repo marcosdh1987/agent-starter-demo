@@ -1,6 +1,7 @@
 """Browser tools disclosed only through a runtime skill.
 
-Needs both optional features: ``make init ... WITH=skills,browser``.
+Uses two opt-in features together: runtime skills and the browser tools (the
+``browser`` extra, ``make browser-install``).
 
 One skill, ``web-research`` (``examples/browser_skills/``), grants the one
 browser tool, ``read_web_page``, and asks for the ``web:read`` permission. The
@@ -44,18 +45,18 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
-from langchain_agent.application.skill_registry import SkillRegistry
-from langchain_agent.domain.skills.activation import SkillGrants
-from langchain_agent.infrastructure.graph.skills import (
+from agent_starter_demo.application.skill_registry import SkillRegistry
+from agent_starter_demo.domain.skills.activation import SkillGrants
+from agent_starter_demo.infrastructure.graph.skills import (
     ACTIVATE_SKILL,
     build_skill_graph,
 )
-from langchain_agent.infrastructure.skills.loader import register_skills
-from langchain_agent.infrastructure.tools.browser import READ_WEB_PAGE
+from agent_starter_demo.infrastructure.skills.loader import register_skills
+from agent_starter_demo.infrastructure.tools.browser import READ_WEB_PAGE
 
 if TYPE_CHECKING:
-    from langchain_agent.application.browser_service import PageSource
-    from langchain_agent.infrastructure.tools.browser import BrowserToolkit
+    from agent_starter_demo.application.browser_service import PageSource
+    from agent_starter_demo.infrastructure.tools.browser import BrowserToolkit
 
 SKILLS_DIR = Path(__file__).resolve().parent / "browser_skills"
 SKILL = "web-research"

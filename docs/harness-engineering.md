@@ -1,10 +1,10 @@
 # Harness Engineering Reference
 
 This repository is the **reference implementation** of a harness engineering approach for
-AI-assisted Python/ML projects. A separate, educationally-focused repository —
-`harness-engineering-guide` — contains the full methodology, rationale, and extended
-examples. This document explains how the approach is realized here so that any repo
-created from this template starts with the harness already in place.
+AI-assisted Python/ML projects. This document explains how the approach is realized
+here, so that a project that starts from this repository has the harness already in
+place. It is deliberately short: it describes the operational layer, not the full
+methodology behind it.
 
 ---
 
@@ -42,6 +42,7 @@ use case, generate tests, refactor to clean architecture, etc.).
 | Location | Contents |
 |---|---|
 | `.github/skills/` | Internal curated skills (source of truth) |
+| `.github/skills-project/` | Skills this repository owns; never replaced by a governance sync |
 | `.github/skills-external/` | Synced external/vendor skills |
 
 Internal skills take precedence over external skills when both define the same name.
@@ -94,7 +95,7 @@ Generated outputs (never hand-edited): `.claude/skills/`, `.agents/skills/`,
 
 ## How rules are projected to AI tools
 
-A single projection engine (`src/langchain_agent/skills_sync`) reads the governance layer
+A single projection engine (`src/agent_starter_demo/skills_sync`) reads the governance layer
 and writes tool-native layouts so each assistant finds rules exactly where it expects them:
 
 | Tool | Entrypoint | Native skills dir | Refresh command |
@@ -124,12 +125,12 @@ scope:
 
 - **No GitHub Pages** — no `mkdocs.yml`, no `docs/_config.yml`, no static-site config.
 - **No publication workflows** — no `.github/workflows/pages.yml` or equivalent.
-  Repos created from this template must not inherit a public-site pipeline.
+  A project that starts from this repository must not inherit a public-site pipeline.
 - **No sensitive material** — no client names, credentials, private prompts, or
   commercially sensitive rules. All governance files must be safe for future open-source
   publication.
-- **No long-form educational content** — extended methodology guides and tutorials belong
-  in `harness-engineering-guide`, not here. This repo ships only the operational layer.
+- **No long-form educational content** — extended methodology guides and tutorials do
+  not belong here. This repo ships only the operational layer.
 - **No non-English code artifacts** — identifiers, docstrings, comments, and all
   technical files must be in English (interaction with the user may be in any language).
 
@@ -141,5 +142,5 @@ scope:
   and how to add a new AI tool.
 - [docs/agentic-workflow.md](agentic-workflow.md) — the working loop (Ground → Plan →
   Delegate → Verify → Compound) that the harness enforces.
-- [docs/open-source-readiness.md](open-source-readiness.md) — checklist before making
-  this repo or a derived repo publicly available.
+- [docs/template-sync.md](template-sync.md) — the optional governance sync from a
+  governance repository you own.

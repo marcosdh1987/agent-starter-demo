@@ -4,7 +4,7 @@
 
 The browser's job ends when it hands back the rendered HTML
 (`page.content()`, the DOM after scripts ran). Everything after that is a pure
-function **[proven: bot-notion-v1, `translation.py` there]**:
+function **[proven: production]**:
 
 - Parse HTML into domain data with the standard library (`html.parser`) or a
   focused parser, in `domain/<site>/`, so it runs without a browser.
@@ -34,7 +34,7 @@ site-specific agent adds its own pure function on top of the same HTML.
 ## Selectors, most durable first
 
 Generated CSS class names change without notice, so they are never the
-primary contract. Prefer, in order **[proven: bot-notion-v1]**:
+primary contract. Prefer, in order **[proven: production]**:
 
 1. ARIA role, e.g. `[role="button"][aria-label*="Search"]`.
 2. Accessible label.
@@ -44,26 +44,26 @@ primary contract. Prefer, in order **[proven: bot-notion-v1]**:
 
 Playwright's locator API expresses the same order directly:
 `page.get_by_role("button", name="Search")`, `get_by_label`,
-`get_by_test_id`, `get_by_text` **[guidance: bot-notion-v1 used CSS
+`get_by_test_id`, `get_by_text` **[guidance: the production agent used CSS
 attribute selectors]**.
 
 - Keep every selector in **one module** (`infrastructure/<site>/selectors.py`),
   as a tuple of candidates. The brittle part of the driver is then one file
   to repair when the site changes.
 - Scope selectors to a stable ancestor. A bare `[contenteditable="true"]`
-  matched Notion's page title instead of the body **[proven: bot-notion-v1]**.
+  matched Notion's page title instead of the body **[proven: production]**.
 - Find a marker unique to the thing you want. Notion search hits were the only
   anchors with a `qid=` query parameter; sidebar links never had one
-  **[proven: bot-notion-v1]**.
+  **[proven: production]**.
 - Hosts change too: Notion moved page links to `app.notion.com`, and a
-  selector matching `notion.so` found nothing **[proven: bot-notion-v1]**.
+  selector matching `notion.so` found nothing **[proven: production]**.
 
 ## Waiting
 
 - **Wait for the thing, not for time.** Results that stream in over the
   network race a fixed sleep. Wait for the first result element to be visible,
   and treat a timeout on a query with no hits as an empty answer, not an
-  error **[proven: bot-notion-v1]**.
+  error **[proven: production]**.
 - `wait_until="load"` (the template's default) suits pages that render on
   `DOMContentLoaded`. It does not mean an asynchronously rendered dashboard
   has its values: give the origin a **ready selector**
@@ -88,25 +88,25 @@ attribute selectors]**.
   `test_hash_routes_are_separate_screens_and_rereading_one_is_fresh`]**.
 - A listing that returns an id does not mean the item can be rendered. A
   Notion database view never renders `.notion-page-content`, so `read` waited
-  30 s and failed after `search` had found it **[proven: bot-notion-v1]**.
+  30 s and failed after `search` had found it **[proven: production]**.
 
 ## Interactions that hang
 
 - **Overlays intercept clicks.** Notion's search button often sat behind an
   overlay, so `click()` retried until the 30 s timeout. A keyboard shortcut
   (`page.keyboard.press("ControlOrMeta+k")`) was stable across locales; keep
-  the click as a fallback **[proven: bot-notion-v1]**.
+  the click as a fallback **[proven: production]**.
 - **Ambiguous locators.** A selector that resolves to several elements makes
   `click()` wait. Use `.first` deliberately, or narrow the selector.
 - **Close what you open.** Press `Escape` after reading an overlay, so the
   next job starts from a clean page.
 - Deduplicate results by a stable id: the same page can match several rows
-  **[proven: bot-notion-v1]**.
+  **[proven: production]**.
 
 ## Telling a selector bug from a policy result
 
 "The browser shows results but the agent reports none" had two independent
-causes in `bot-notion-v1` **[proven]**:
+causes in the production agent **[proven: production]**:
 
 1. the result selector matched nothing (an extraction bug), and
 2. the use case correctly filtered every hit through the allowlist (working as

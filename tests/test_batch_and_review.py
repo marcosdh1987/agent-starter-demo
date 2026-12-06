@@ -2,7 +2,7 @@
 
 import pytest
 
-from langchain_agent.domain.batch.requests import (
+from agent_starter_demo.domain.batch.requests import (
     BATCH_CONSTRAINTS,
     BatchRequest,
     BatchResultItem,
@@ -12,7 +12,7 @@ from langchain_agent.domain.batch.requests import (
     resubmittable,
     suits_batch_processing,
 )
-from langchain_agent.domain.review.passes import (
+from agent_starter_demo.domain.review.passes import (
     Finding,
     PassKind,
     SelfReviewError,

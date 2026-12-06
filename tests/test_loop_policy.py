@@ -2,7 +2,7 @@
 
 import pytest
 
-from langchain_agent.domain.orchestration.loop import (
+from agent_starter_demo.domain.orchestration.loop import (
     ITERATION_CAP_ANTIPATTERN,
     LoopAction,
     SafetyValve,

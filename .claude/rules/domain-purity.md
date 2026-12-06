@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/langchain_agent/domain/**/*.py"
+  - "src/agent_starter_demo/domain/**/*.py"
 ---
 
 # Domain layer
@@ -10,7 +10,7 @@ You are editing the domain layer. It holds decisions, not machinery.
 ## Import rule
 
 Standard library and `pydantic`. Nothing else — not LangChain, not LangGraph, not
-FastAPI, not a provider SDK, and **not `langchain_agent.config`**.
+FastAPI, not a provider SDK, and **not `agent_starter_demo.config`**.
 
 Domain functions take primitives: `max_iterations: int`, never an `AgentConfig`.
 That constraint is what keeps this layer testable without a model, a network, or

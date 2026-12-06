@@ -44,8 +44,8 @@ PROBE = textwrap.dedent(
     from unittest.mock import patch
     from langchain_core.messages import AIMessage
 
-    from langchain_agent.agent import Agent
-    from langchain_agent.config import AgentConfig
+    from agent_starter_demo.agent import Agent
+    from agent_starter_demo.config import AgentConfig
 
 
     class Model:
@@ -57,8 +57,8 @@ PROBE = textwrap.dedent(
 
 
     targets = [
-        "langchain_agent.infrastructure.graph.nodes.build_llm",
-        "langchain_agent.infrastructure.graph.builder.build_llm",
+        "agent_starter_demo.infrastructure.graph.nodes.build_llm",
+        "agent_starter_demo.infrastructure.graph.builder.build_llm",
     ]
     patches = []
     for target in targets:
@@ -80,7 +80,7 @@ PROBE = textwrap.dedent(
         "attempts": attempts,
         "top_level": tops,
         "package_modules": sorted(
-            name for name in sys.modules if name.startswith("langchain_agent")
+            name for name in sys.modules if name.startswith("agent_starter_demo")
         ),
     }))
     """
@@ -103,25 +103,25 @@ OPT_IN_PACKAGES = {
     "aiosqlite": "sqlite checkpointer (CHECKPOINTER=sqlite)",
     "IPython": "notebook tooling",
     "ipykernel": "notebook tooling",
-    "playwright": "browser automation (WITH=browser, the browser extra)",
+    "playwright": "browser automation (the browser extra)",
 }
 
 # Subpackages of this package that are opt-in by construction.
 OPT_IN_SUBPACKAGES = (
-    "langchain_agent.infrastructure.inspector",
-    "langchain_agent.infrastructure.skills",
-    "langchain_agent.infrastructure.graph.skills",
-    "langchain_agent.infrastructure.graph.subagents",
-    "langchain_agent.infrastructure.tools.mcp",
-    "langchain_agent.infrastructure.tools.remote_agent",
-    "langchain_agent.infrastructure.tools.dynamic",
-    "langchain_agent.infrastructure.batch",
-    "langchain_agent.domain.skills",
-    "langchain_agent.domain.browser",
-    "langchain_agent.application.browser_service",
-    "langchain_agent.infrastructure.browser",
-    "langchain_agent.infrastructure.tools.browser",
-    "langchain_agent.interface",
+    "agent_starter_demo.infrastructure.inspector",
+    "agent_starter_demo.infrastructure.skills",
+    "agent_starter_demo.infrastructure.graph.skills",
+    "agent_starter_demo.infrastructure.graph.subagents",
+    "agent_starter_demo.infrastructure.tools.mcp",
+    "agent_starter_demo.infrastructure.tools.remote_agent",
+    "agent_starter_demo.infrastructure.tools.dynamic",
+    "agent_starter_demo.infrastructure.batch",
+    "agent_starter_demo.domain.skills",
+    "agent_starter_demo.domain.browser",
+    "agent_starter_demo.application.browser_service",
+    "agent_starter_demo.infrastructure.browser",
+    "agent_starter_demo.infrastructure.tools.browser",
+    "agent_starter_demo.interface",
 )
 
 

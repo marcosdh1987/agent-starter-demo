@@ -1,66 +1,50 @@
+# Environments and local secrets
 .venv/
 venv/
 env/
 .env
 
-# Python cache y compilados
+# Python caches and compiled files
 *.pyc
-__pycache__/
-dash/__pycache__/
-webapp01/__pycache__/
 *.pyo
 *.pyd
+__pycache__/
 .Python
 *.so
 
-# Entornos virtuales
-instance/
-
-# Testing y coverage
+# Testing and coverage
 .pytest_cache/
 .coverage
 htmlcov/
 .tox/
 .nox/
+test-reports/
 
-# Build y distribución
+# Build and distribution
 dist/
 build/
 *.egg-info/
 .eggs/
 
-# Linting y code quality
+# Linting and code quality
 .mypy_cache/
 .ruff_cache/
 .pylint.d/
+.pylintrc
 security-report.json
 bandit-report.json
 semgrep-report.json
 
-# IDEs y editores
+# IDEs and editors
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 
-# Promptflow temps
-.promptflow/
-
-# Milvus temps
-milvus/volumes/*
-volumes/*
-
-# App logs
-flow/logger/data/*
-notebooks/memory/data/*
-notebooks/chat_history.db
-chat_history.db
-notebooks/azure-sdk.ipynb
-notebooks/data/users.db
-
 # Conversation checkpoints (CHECKPOINTER=sqlite; WAL adds -wal and -shm)
 checkpoints.sqlite*
+chat_history.db
 
 # LangGraph
 .langgraph_api/
@@ -68,38 +52,30 @@ checkpoints.sqlite*
 # Local Agent Inspector run store (may contain redacted prompts and tool output)
 .inspector/
 
-# Logger data
-src/logger/data/*
-
-# CI/CD temps
-.venv-ci/
-test-reports/
-
-# Evaluation results
-notebooks/data/evaluation/results/*
-notebooks/data/experiments/*
-
 # AI harness (machine-local overrides; the governed layer IS committed)
 .claude/settings.local.json
 .opencode/settings.local.json
 
-# AI Delivery Observatory: ephemeral local work-unit state. The analytical
-# store always lives behind the collector, never in the working tree.
+# Engineering delivery telemetry: ephemeral local work-unit state. Nothing
+# analytical is stored in the working tree.
 .observability/
-
-# Sistema
-.DS_Store
-
-# Jupyter Notebook checkpoints
-.ipynb_checkpoints
-.pylintrc
 
 # LiteLLM gateway: the example is versioned, the real config is not.
 gateway/config.yaml
 
-# Browser automation (WITH=browser). A profile holds a signed-in session, and
-# HAR files and Playwright traces hold cookies and headers: keep all of them
-# out of the repository. BROWSER_PROFILE_DIR is refused inside a worktree too.
+# Browser automation. A profile holds a signed-in session, and HAR files and
+# Playwright traces hold cookies and headers: keep all of them out of the
+# repository. BROWSER_PROFILE_DIR is refused inside a worktree too.
 browser-profile/
 *.har
 playwright-traces/
+
+# Notebooks
+.ipynb_checkpoints
+notebooks/data/
+
+# CI scratch
+.venv-ci/
+
+# OS
+.DS_Store

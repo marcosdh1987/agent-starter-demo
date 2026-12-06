@@ -10,8 +10,8 @@ window, temperature, model choice) live in [`.env.example`](../.env.example) and
 
 ## Lessons learned (the Tetris run)
 
-The example prompt in [`vibe-coding-tetris-example.md`](vibe-coding-tetris-example.md)
-("build a fully playable Tetris") was run on OpenCode with self-hosted models:
+An example prompt ("build a fully playable Tetris") was run on OpenCode with
+self-hosted models:
 `qwen3-coder-30b` as executor, and a second pass with Nemotron Super (cloud) as
 planner + Qwen as executor. Both **failed the same way: long interaction, no
 working game** — while strong cloud models (Copilot, Codex) converged.

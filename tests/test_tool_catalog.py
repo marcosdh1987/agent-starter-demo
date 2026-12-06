@@ -2,14 +2,14 @@
 
 import pytest
 
-from langchain_agent.domain.tools.catalog import (
+from agent_starter_demo.domain.tools.catalog import (
     SelectionQuality,
     ToolDescriptor,
     ToolsetProfile,
     assess_toolset_size,
     find_confusable,
 )
-from langchain_agent.domain.tools.choice import ToolChoice, ToolChoiceMode
+from agent_starter_demo.domain.tools.choice import ToolChoice, ToolChoiceMode
 
 
 @pytest.mark.parametrize(

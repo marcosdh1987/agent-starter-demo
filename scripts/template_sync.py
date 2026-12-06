@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
-"""Selective governance sync from the upstream template.
+"""Selective governance sync from a governance repository you own.
 
-Pulls ONLY the governance layer (skills, agents, governance docs, adapter
-templates) from the template repo at a given tag/branch — not the whole repo —
-re-applies this project's package rename to the pulled files, and regenerates the
-tool adapters. For full-repo sync use `make template-sync-merge` / `-rebase`.
+Optional. This repository is complete without an upstream: the governance
+layer under ``.github/`` is the shipped source of truth. A team that keeps
+several repositories on one set of rules can point the ``template`` git remote
+at its own governance repository and use this script to adopt a release.
+
+It pulls ONLY the governance layer (skills, agents, governance docs, adapter
+templates) from that remote at a given tag or branch, never the whole
+repository, optionally rewrites the upstream's package name to this project's
+in the pulled files, and regenerates the tool adapters.
 
 Run with:
+    make template-remote-setup TEMPLATE_REPO=<url>   # once
     make template-sync                       # latest tag, all tools
     make template-sync REF=v0.2.0 TOOL=opencode
     make template-sync PREVIEW=1             # show incoming governance diff only
     uv run python scripts/template_sync.py --ref v0.2.0 --tool opencode
 
-Reuses the package-rename rewrite from scripts/init_project.py so pulled files
-(e.g. .github/portability.md) keep referencing this project's package, and the
-skills_sync engine to regenerate native views/adapters.
+If the upstream's governance files name its own package (for example in a
+path such as ``src/<upstream_package>/``), pass ``--upstream-package`` and
+``--upstream-dist`` (``TEMPLATE_PACKAGE`` / ``TEMPLATE_DIST`` through make) so
+the pulled files end up naming this project's package instead. Without them
+nothing is rewritten.
 """
 
 from __future__ import annotations
@@ -25,10 +33,6 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent))
-
-from init_project import UPSTREAM_DIST, UPSTREAM_PACKAGE, rewrite_text
 
 REPO_ROOT = Path(__file__).parent.parent
 VERSION_FILE = REPO_ROOT / ".template-version"
@@ -66,12 +70,12 @@ def run(
 
 def detect_package() -> tuple[str, str]:
     """Return (package_name, dist_name) of THIS project, for rename re-apply."""
-    dist = UPSTREAM_DIST
+    dist = ""
     pyproject = REPO_ROOT / "pyproject.toml"
     if pyproject.is_file():
         data = tomllib.loads(pyproject.read_text())
-        dist = data.get("project", {}).get("name", UPSTREAM_DIST)
-    pkg = UPSTREAM_PACKAGE
+        dist = data.get("project", {}).get("name", "")
+    pkg = ""
     src = REPO_ROOT / "src"
     if src.is_dir():
         pkgs = [
@@ -130,10 +134,35 @@ def existing_paths_at_ref(ref: str, paths: list[str]) -> list[str]:
     return out
 
 
-def reapply_rename(paths: list[str], pkg: str, dist: str) -> int:
-    """Rewrite the upstream package name to this project's in the pulled files."""
-    if pkg == UPSTREAM_PACKAGE and dist == UPSTREAM_DIST:
-        return 0  # this repo IS the template content; nothing to rewrite
+def rewrite_text(text: str, replacements: list[tuple[str, str]]) -> tuple[str, int]:
+    """Apply ``(old, new)`` replacements in order; return text and hit count."""
+    replaced = 0
+    for old, new in replacements:
+        replaced += text.count(old)
+        text = text.replace(old, new)
+    return text, replaced
+
+
+def reapply_rename(
+    paths: list[str],
+    pkg: str,
+    dist: str,
+    *,
+    upstream_package: str = "",
+    upstream_dist: str = "",
+) -> int:
+    """Rewrite the upstream package name to this project's in the pulled files.
+
+    A no-op unless the caller named the upstream's package or distribution:
+    an upstream whose governance files do not mention a package needs nothing.
+    """
+    replacements = [
+        (old, new)
+        for old, new in ((upstream_package, pkg), (upstream_dist, dist))
+        if old and new and old != new
+    ]
+    if not replacements:
+        return 0
     changed = 0
     for rel in paths:
         target = REPO_ROOT / rel
@@ -145,15 +174,7 @@ def reapply_rename(paths: list[str], pkg: str, dist: str) -> int:
                 text = f.read_text(encoding="utf-8")
             except (UnicodeDecodeError, OSError):
                 continue
-            if UPSTREAM_PACKAGE not in text and UPSTREAM_DIST not in text:
-                continue
-            updated, replaced, _ = rewrite_text(
-                text,
-                pkg,
-                dist,
-                old_package=UPSTREAM_PACKAGE,
-                old_dist=UPSTREAM_DIST,
-            )
+            updated, replaced = rewrite_text(text, replacements)
             if replaced and updated != text:
                 f.write_text(updated, encoding="utf-8")
                 changed += 1
@@ -172,7 +193,7 @@ def regenerate(pkg: str, tool: str) -> None:
 def write_version_file(ref: str, sha: str, tool: str, paths: list[str]) -> None:
     today = _dt.date.today().isoformat()
     VERSION_FILE.write_text(
-        "# Last governance sync from the upstream template (make template-sync).\n"
+        "# Last governance sync from the governance remote (make template-sync).\n"
         f"ref: {ref}\n"
         f"commit: {sha}\n"
         f"date: {today}\n"
@@ -198,6 +219,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=f"Adapter to regenerate: all | {' | '.join(KNOWN_TOOLS)} (default: all)",
     )
     p.add_argument(
+        "--upstream-package",
+        default="",
+        help="Package name the upstream uses in its governance files; "
+        "rewritten to this project's package (default: no rewrite)",
+    )
+    p.add_argument(
+        "--upstream-dist",
+        default="",
+        help="Distribution name the upstream uses; rewritten to this "
+        "project's (default: no rewrite)",
+    )
+    p.add_argument(
         "--preview",
         action="store_true",
         help="Show the incoming governance diff and exit; write nothing",
@@ -219,7 +252,9 @@ def main(argv: list[str] | None = None) -> int:
     ):
         sys.exit(
             f"❌ Git remote '{args.remote}' not found.\n"
-            f"   Configure it first: make template-remote-setup"
+            "   Governance sync is optional and has no default upstream.\n"
+            "   Point it at a governance repository you own first:\n"
+            "   make template-remote-setup TEMPLATE_REPO=<url>"
         )
 
     print(f"📥 Fetching {args.remote} (with tags)...")
@@ -250,7 +285,13 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  ✓ checked out {len(paths)} governance paths")
 
     pkg, dist = detect_package()
-    rewritten = reapply_rename(paths, pkg, dist)
+    rewritten = reapply_rename(
+        paths,
+        pkg,
+        dist,
+        upstream_package=args.upstream_package,
+        upstream_dist=args.upstream_dist,
+    )
     if rewritten:
         print(f"  ✓ re-applied package rename ({pkg}) to {rewritten} file(s)")
 

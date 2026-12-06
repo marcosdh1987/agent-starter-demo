@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from langchain_agent.skills_sync.config import (
+from agent_starter_demo.skills_sync.config import (
     load_external_skill_provenance,
     load_registry,
 )
-from langchain_agent.skills_sync.errors import RegistryError
+from agent_starter_demo.skills_sync.errors import RegistryError
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -40,7 +40,7 @@ def test_repository_registry_declares_sync_protocol_and_disjoint_channels() -> N
 
     assert registry.template_sync.protocol == 1
     assert ".github/skills" in registry.template_sync.governance_paths
-    assert "src/langchain_agent/skills_sync" in registry.template_sync.platform_paths
+    assert "src/agent_starter_demo/skills_sync" in registry.template_sync.platform_paths
     assert not (
         set(registry.template_sync.governance_paths)
         & set(registry.template_sync.platform_paths)

@@ -11,7 +11,7 @@ they are as good as a password for that site.
 
 ## Rules for a persistent profile
 
-All **[proven: bot-notion-v1]** unless marked otherwise.
+All **[proven: production]** unless marked otherwise.
 
 - **Outside every Git worktree.** A profile in the repository is one
   `git add .` from being published. `resolve_profile_dir` refuses a path with
@@ -24,9 +24,10 @@ All **[proven: bot-notion-v1]** unless marked otherwise.
 - **One browser per profile at a time.** Chromium locks a profile. Do not run
   the agent while the same profile is open in another process, including a
   container sharing it with the host.
-- **No default location.** `bot-notion-v1` defaulted to the platform data
-  directory (`platformdirs`). The template requires an explicit path so that
-  persistence is always a decision someone wrote down.
+- **No default location.** A production browser agent built from this
+  template defaulted to the platform data directory (`platformdirs`). The
+  template requires an explicit path so that persistence is always a decision
+  someone wrote down.
 
 ## Signing in: by hand, once, observed
 
@@ -45,9 +46,9 @@ credentials: there is nothing to store, rotate or leak.
 
 ## Expired sessions: liveness is not readiness
 
-A process with an expired session is alive and useless. `bot-notion-v1`'s
-`/health` returned 200 while every Notion tool answered `PERMISSION`
-**[proven: bot-notion-v1]**.
+A process with an expired session is alive and useless. The production
+agent's `/health` returned 200 while every Notion tool answered `PERMISSION`
+**[proven: production]**.
 
 - Report readiness from an authenticated probe, for example a page only a
   signed-in user can render, not from process liveness.
@@ -55,9 +56,9 @@ A process with an expired session is alive and useless. `bot-notion-v1`'s
   `make browser-login` again. Retrying cannot fix it.
 - Check, at startup, that the configured start page resolves to itself and
   renders. A blank persistent context opens successfully and then fails every
-  global UI interaction until it times out **[proven: bot-notion-v1]**.
+  global UI interaction until it times out **[proven: production]**.
 
-## Containers **[proven: bot-notion-v1]**
+## Containers **[proven: production]**
 
 - Mount the profile as a named volume, or as an absolute host path that a
   preflight check has verified exists and lies outside the repository. Never

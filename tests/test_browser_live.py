@@ -8,7 +8,8 @@ What only a real browser can show, and therefore what this file checks:
 
 - the page's scripts ran (the status line is rendered by JavaScript);
 - the stock LangGraph tool node can call the browser tool, which is the bug
-  ``bot-notion-v1`` hit with sync Playwright;
+  a production browser agent built from this template hit with sync
+  Playwright;
 - calls from many threads share one browser on its own thread;
 - a browser that dies is replaced on the next call;
 - where an off-allowlist redirect is stopped, measured by which hosts the
@@ -269,8 +270,8 @@ def toolkit(site):
 
 
 def _toolkit(base: str, **settings):
-    from langchain_agent.infrastructure.browser.settings import BrowserSettings
-    from langchain_agent.infrastructure.tools.browser import build_browser_toolkit
+    from agent_starter_demo.infrastructure.browser.settings import BrowserSettings
+    from agent_starter_demo.infrastructure.tools.browser import build_browser_toolkit
 
     return build_browser_toolkit(
         BrowserSettings(
@@ -346,7 +347,7 @@ def test_a_dead_browser_is_replaced_on_the_next_call(toolkit, site):
 
 
 def test_a_refused_origin_is_never_requested(toolkit, site):
-    from langchain_agent.application.browser_service import NavigationRefused
+    from agent_starter_demo.application.browser_service import NavigationRefused
 
     _, port, hosts = site
     before = len(hosts)
@@ -370,7 +371,7 @@ def test_an_http_redirect_off_the_allowlist_is_sent_but_its_content_discarded(
     request was never sent, the guard now catches redirects; update
     ``docs/browser-automation.md`` and the ``build_browser_agent`` skill.
     """
-    from langchain_agent.application.browser_service import NavigationRefused
+    from agent_starter_demo.application.browser_service import NavigationRefused
 
     base, port, hosts = site
     before = len(hosts)
@@ -383,7 +384,7 @@ def test_an_http_redirect_off_the_allowlist_is_sent_but_its_content_discarded(
 
 
 def test_a_script_redirect_off_the_allowlist_is_blocked_in_the_browser(toolkit, site):
-    from langchain_agent.application.browser_service import NavigationRefused
+    from agent_starter_demo.application.browser_service import NavigationRefused
 
     base, port, hosts = site
     before = len(hosts)
@@ -399,7 +400,7 @@ def test_a_script_redirect_off_the_allowlist_is_blocked_in_the_browser(toolkit, 
 
 
 def test_a_meta_refresh_off_the_allowlist_is_blocked_in_the_browser(toolkit, site):
-    from langchain_agent.application.browser_service import NavigationRefused
+    from agent_starter_demo.application.browser_service import NavigationRefused
 
     base, port, hosts = site
     before = len(hosts)
@@ -556,7 +557,7 @@ def test_in_strict_mode_a_listed_query_api_is_the_only_post_that_leaves(site):
 
 
 def test_an_http_error_page_is_a_failure_not_an_observation(toolkit, site):
-    from langchain_agent.application.browser_service import PageStatusError
+    from agent_starter_demo.application.browser_service import PageStatusError
 
     base, _, _ = site
     (tool,) = toolkit.tools
@@ -582,7 +583,7 @@ def test_a_late_rendering_page_needs_its_ready_selector(toolkit, site):
 
 
 def test_a_same_origin_redirect_to_a_sign_in_page_is_not_ready(site):
-    from langchain_agent.application.browser_service import PageNotReady
+    from agent_starter_demo.application.browser_service import PageNotReady
 
     base, _, _ = site
 

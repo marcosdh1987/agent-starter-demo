@@ -67,16 +67,16 @@ placeholder key), no `.env`, and every outbound socket refused.
 
 | Step | Before | After | Change |
 |---|---|---|---|
-| `import langchain_agent.agent`: time | 0.36 s | **0.20 s** | −44% |
-| `import langchain_agent.agent`: peak RSS | 88 MB | **70 MB** | −18 MB |
-| `import langchain_agent.agent`: modules loaded | 1 394 | **895** | −499 |
+| `import agent_starter_demo.agent`: time | 0.36 s | **0.20 s** | −44% |
+| `import agent_starter_demo.agent`: peak RSS | 88 MB | **70 MB** | −18 MB |
+| `import agent_starter_demo.agent`: modules loaded | 1 394 | **895** | −499 |
 | Import and build `Agent()`: time | 0.60 s | **0.43 s** | −28% |
 | Import and build `Agent()`: peak RSS | 119 MB | **99 MB** | −20 MB |
 | Import the HTTP app: time | 0.42 s | **0.26 s** | −38% |
 | Import the HTTP app: peak RSS | 96 MB | **78 MB** | −18 MB |
 | Bare interpreter, for scale | 0.00 s, 19 MB | | |
 
-"Before" is `develop` at `e113151`. "After" is the same tree with one change:
+"Before" is the tree immediately before the change. "After" is the same tree with one change:
 the Langfuse SDK is imported when Langfuse is enabled, where it used to be
 imported at module top by `infrastructure/observability.py` and
 `infrastructure/prompts/loader.py`. With tracing off it accounted for 145 ms of
@@ -100,7 +100,7 @@ Third-party packages of interest, after `Agent()` with the OpenAI provider:
 | langsmith, and through it the OpenTelemetry *API* package | anthropic, boto3, langchain_aws, langchain_google_genai, langchain_ollama |
 | langchain_community (import of the Wikipedia tool module) | numpy, sqlalchemy, wikipedia, IPython, ipykernel |
 
-Modules of this package loaded by `from langchain_agent.agent import Agent`:
+Modules of this package loaded by `from agent_starter_demo.agent import Agent`:
 **39** (28 with code, 11 package `__init__` files). None belongs to an opt-in
 capability: no inspector, skills, subagents, MCP, peer-agent, batch or
 interface module.
@@ -153,7 +153,7 @@ same machine:
 | Measure | Before | After |
 |---|---|---|
 | Installed distributions (development environment) | 175 | 175 |
-| `import langchain_agent.agent`: package modules / all modules | 39 / 1 337 | 39 / 1 337 |
+| `import agent_starter_demo.agent`: package modules / all modules | 39 / 1 337 | 39 / 1 337 |
 | Import and build `Agent()`: package modules / all modules / peak RSS | 39 / 2 228 / 117.7 MB | 39 / 2 228 / 117.7 MB |
 | Import the HTTP app: package modules / all modules | 46 / 1 409 | 46 / 1 409 |
 | Network attempts | none | none |

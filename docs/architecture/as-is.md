@@ -16,7 +16,7 @@ flowchart LR
     user(["End user"])
     caller(["Calling program /<br/>peer agent"])
 
-    subgraph sys["Agent service (this template)"]
+    subgraph sys["Agent service (this repository)"]
         agent["LangGraph agent<br/>CLI · FastAPI · Agent Server"]
     end
 
@@ -27,7 +27,7 @@ flowchart LR
     peers["Peer agents<br/>(same contract)"]
     ls["LangSmith Studio UI<br/>(hosted, dev only)"]
     owui["Open WebUI"]
-    edo["ai-gateway<br/>delivery-telemetry backend"]
+    edo["Observatory collector<br/>delivery-telemetry backend<br/>(not included, opt-in)"]
 
     dev -->|CLI, make studio| agent
     user --> owui -->|/v1/chat/completions| agent
@@ -70,7 +70,7 @@ flowchart TB
         svc["AgentService<br/>application/agent_service.py"]
         caps["CapabilityRegistry<br/>application/capability_service.py"]
         rec["RecordingGraphRunner<br/>(INSPECTOR_ENABLED)"]
-        graph["Compiled StateGraph<br/>infrastructure/graph/{builder,nodes,hooks}"]
+        agentgraph["Compiled StateGraph<br/>infrastructure/graph/{builder,nodes,hooks}"]
         studio["make_graph()<br/>infrastructure/graph/studio.py"]
     end
 
@@ -86,16 +86,16 @@ flowchart TB
 
     cli --> root
     api --> root
-    lgs --> studio --> graph
+    lgs --> studio --> agentgraph
     root --> caps --> svc
     root --> conv
-    svc -->|GraphRunner port| rec --> graph
-    svc -.->|inspector off| graph
+    svc -->|GraphRunner port| rec --> agentgraph
+    svc -.->|inspector off| agentgraph
     svc --> tracer
-    graph --> llmf
-    graph --> tools
-    graph --> prompts
-    graph --> ckpt
+    agentgraph --> llmf
+    agentgraph --> tools
+    agentgraph --> prompts
+    agentgraph --> ckpt
     rec --> store
     insp --> store
 
@@ -116,7 +116,7 @@ flowchart TB
 
 ```mermaid
 flowchart BT
-    domain["domain/<br/>stdlib + pydantic only<br/>loop · reflection · tools/errors · policy<br/>service_contract · execution (new)"]
+    domain["domain/<br/>stdlib + pydantic only<br/>loop · reflection (unwired) · tools/errors · policy<br/>service_contract · execution (new)"]
     app["application/<br/>use cases + ports.py (10 Protocols)<br/>AgentService · CapabilityRegistry"]
     infra["infrastructure/<br/>LangGraph · LangChain · Langfuse · httpx · MCP<br/>graph · model · tools · inspector (new)"]
     iface["interface/<br/>FastAPI · CLI · inspector app (new)"]
@@ -145,19 +145,22 @@ adapters. The rules are enforced by `tests/test_architecture_boundaries.py`
 stdlib + pydantic; the recorder and store are infrastructure; the viewer is
 interface.
 
-## 4. The three graph shapes
+## 4. The agent graph
 
 Not drawn here, on purpose: **see `agent-graphs.md`**, which `make graph-export`
-generates from `graph.get_graph()` on each compiled blueprint.
+generates from `graph.get_graph()` on the compiled graph.
 `tests/test_graph_export.py` fails if that file drifts from the code. A
-hand-drawn copy is exactly what went stale in `README.md` and
-`docs/agent-template.md`.
+hand-drawn copy is exactly what goes stale.
 
-| Shape | Nodes | Distinctive edges |
+| Graph | Nodes | Distinctive edges |
 |---|---|---|
-| `reflection` (installed) | begin_run, llm_call, tools, reflect, escalate | `llm_call → llm_call` (pause_turn resume), `reflect → llm_call` |
-| `tool_loop` | begin_run, llm_call, tools, escalate | `llm_call → END` replaces the critic |
-| `minimal` | answer, escalate | no tools, no safety valve |
+| Tool loop (installed, `infrastructure/graph/builder.py`) | begin_run, llm_call, tools, escalate | `tools → llm_call`, `llm_call → llm_call` (pause_turn resume), `llm_call → END` on a finished turn, `llm_call → escalate` |
+
+There is no `reflect` node. The parts of a reflection loop exist and are not
+wired: `domain/reflection.py`, and the `reflect` node and
+`route_after_reflect` that `_build_nodes` returns. Wiring them is one node and
+two edges in `builder.py`. `examples/minimal_agent.py` builds a different
+shape on the same base: one `answer` node, no tools and no safety valve.
 
 ## 5. Invocation sequence (`POST /invoke answer_question`)
 
@@ -190,14 +193,16 @@ sequenceDiagram
         alt stop_reason = tool_use and valve open
             G->>T: execute (GuardedToolNode if policy)
             T-->>G: ToolMessage(ToolResultEnvelope)
-        else end_turn (reflection shape)
-            G->>M: reflect → DONE | CONTINUE | EMPTY
+        else end_turn
+            G->>G: finished turn is the answer (no critic wired)
+        else pause_turn and valve open
+            G->>M: llm_call again (resume)
         else max_tokens / refusal / valve tripped
             G->>G: escalate (escalated = true)
         end
     end
     G-->>S: final state
-    S->>S: _remember is skipped (the checkpointer stored the turn);<br/>a private thread is discarded
+    S->>S: _remember is skipped (the checkpointer stored the turn),<br/>and a private thread is discarded
     S-->>R: AgentRunResult(answer, escalated, stop_reason)
     R-->>API: ToolResultEnvelope
     API-->>C: 200 | 409 | 422 | 503 (status from error_category)
@@ -272,7 +277,7 @@ flowchart LR
     cb -.-> lf["Langfuse server"]
 
     subgraph delivery["Engineering delivery plane (separate, ADR-0009)"]
-        hooks["git hooks · Claude hooks"] --> emitter["observability/ client<br/>schema v4, closed"] --> gw["ai-gateway collector"]
+        hooks["git hooks · Claude hooks"] --> emitter["observability/ client<br/>schema v4, closed"] --> gw["Observatory collector<br/>(not included, opt-in)"]
     end
 
     classDef new fill:#e1f3e8,stroke:#1f8a4c,color:#1d2330
