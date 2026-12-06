@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Inspector</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2330; --muted: #667085; --line: #d9dde5;
+  --accent: #2f6fed; --accent-soft: #e3ecfd; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --warn: #b26b00; --warn-soft: #fbefd9; --err: #c62f3a; --err-soft: #fbe3e5;
+  --node: #eef0f4; --node-ink: #475467; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151b; --panel: #1a1f27; --ink: #e6e9ef; --muted: #98a2b3; --line: #2d3440;
+    --accent: #6d9bff; --accent-soft: #1f2d4a; --ok: #4fc283; --ok-soft: #173426;
+    --warn: #f0a640; --warn-soft: #3a2c14; --err: #ff6b76; --err-soft: #3d1c20;
+    --node: #232a35; --node-ink: #b8c0cc;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 16px; margin: 0 12px 0 0; }
+header .tag { color: var(--muted); font-size: 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+input, select, button { font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: calc(100vh - 58px); }
+aside { border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; max-height: calc(100vh - 58px); }
+.run { padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.run:hover { background: var(--bg); }
+.run.active { background: var(--accent-soft); }
+.run .q { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run .meta { color: var(--muted); font-size: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+main { padding: 16px; min-width: 0; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.s-ok { background: var(--ok-soft); color: var(--ok); }
+.s-running { background: var(--accent-soft); color: var(--accent); }
+.s-escalated, .s-interrupted { background: var(--warn-soft); color: var(--warn); }
+.s-error { background: var(--err-soft); color: var(--err); }
+.c-continues { background: var(--accent-soft); color: var(--accent); }
+.c-new { background: var(--node); color: var(--node-ink); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+.card .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.card .v { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .v.na { color: var(--muted); font-weight: 400; font-style: italic; }
+.card.wide { grid-column: span 2; }
+@media (max-width: 420px) { .card.wide { grid-column: auto; } }
+.grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+.panel h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+svg { width: 100%; height: auto; display: block; }
+.edge { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.edge.cond { stroke-dasharray: 5 4; }
+.edge.hot { stroke: var(--accent); }
+.edge-label { font: 600 11px var(--mono); fill: var(--accent); }
+.node rect, .node circle { fill: var(--node); stroke: var(--line); stroke-width: 1.5; }
+.node text { fill: var(--node-ink); font-size: 13px; text-anchor: middle; dominant-baseline: central; }
+.node.visited rect, .node.visited circle { fill: var(--accent-soft); stroke: var(--accent); }
+.node.visited text { fill: var(--ink); font-weight: 600; }
+.node.warn rect { fill: var(--warn-soft); stroke: var(--warn); }
+.node.failed rect { fill: var(--err-soft); stroke: var(--err); }
+.node.current rect { stroke-width: 3; animation: pulse 1.1s ease-in-out infinite; }
+.node.selected rect { stroke-width: 3; }
+.badge circle { fill: var(--accent); stroke: none; }
+.badge text { fill: #fff; font: 700 11px var(--mono); text-anchor: middle; dominant-baseline: central; }
+@keyframes pulse { 50% { stroke-opacity: .25; } }
+.replay { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; flex-wrap: wrap; }
+.replay input[type=range] { flex: 1; min-width: 160px; }
+pre { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px;
+  font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto; margin: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; position: sticky; top: 0; background: var(--panel); }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--bg); }
+tbody tr.sel { background: var(--accent-soft); }
+tbody tr.future { opacity: .35; }
+td.mono { font-family: var(--mono); font-size: 12px; }
+.timeline { max-height: 460px; overflow: auto; margin-top: 12px; }
+.empty { color: var(--muted); padding: 40px 16px; text-align: center; }
+.muted { color: var(--muted); }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--line); }
+.legend .l-visited::before { background: var(--accent-soft); border-color: var(--accent); }
+.legend .l-current::before { border: 2px solid var(--accent); }
+.legend .l-failed::before { background: var(--err-soft); border-color: var(--err); }
+.legend .l-warn::before { background: var(--warn-soft); border-color: var(--warn); }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  aside { max-height: 240px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .grid2 { grid-template-columns: 1fr; }
+  .filters { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Agent Inspector</h1>
+  <span class="tag">local · read-only · recorded events only</span>
+  <div class="filters">
+    <input id="f-agent" placeholder="agent" size="10" aria-label="Filter by agent">
+    <input id="f-thread" placeholder="thread" size="10" aria-label="Filter by thread">
+    <input id="f-session" placeholder="session" size="10" aria-label="Filter by session">
+    <select id="f-status" aria-label="Filter by status">
+      <option value="">any status</option><option>ok</option><option>running</option>
+      <option>escalated</option><option>error</option><option>interrupted</option>
+    </select>
+    <label class="muted"><input type="checkbox" id="f-auto" checked> auto-refresh</label>
+  </div>
+</header>
+<div class="layout">
+  <aside id="runs" aria-label="Recorded runs"></aside>
+  <main id="main"><div class="empty">Loading…</div></main>
+</div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const SVGNS = "http://www.w3.org/2000/svg";
+const S = { runId: null, run: null, upto: null, source: null, selectedSeq: null, focusNode: null, timer: null };
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function fmtMs(ms) {
+  if (ms === null || ms === undefined) return null;
+  return ms < 1000 ? `${ms.toFixed(ms < 10 ? 2 : 0)} ms` : `${(ms / 1000).toFixed(2)} s`;
+}
+function shortId(id) { return id ? String(id).slice(0, 8) : ""; }
+function known(v) { return v !== null && v !== undefined; }
+function msgs(n) { return `${n} msg${n === 1 ? "" : "s"}`; }
+// Where a run's starting messages came from, from recorded counts only:
+// restored by the checkpointer, carried inside the input, or new this turn.
+function threadContext(s) {
+  if (!known(s.prior_messages)) return null;
+  if (!s.prior_messages) return { continues: false, text: known(s.input_messages) ? `${msgs(s.input_messages)} in input` : "" };
+  const parts = [];
+  if (s.thread_messages_restored) parts.push(`${s.thread_messages_restored} restored`);
+  if (s.input_prior_messages) parts.push(`${s.input_prior_messages} carried in input`);
+  if (known(s.input_messages)) parts.push(`${s.input_messages - (s.input_prior_messages || 0)} new`);
+  return { continues: true, text: parts.join(" + ") };
+}
+async function api(path) {
+  const res = await fetch(path, { cache: "no-store" });
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return res.json();
+}
+
+// ---------------------------------------------------------------- runs list
+async function loadRuns() {
+  const q = new URLSearchParams();
+  for (const [key, id] of [["agent_id", "f-agent"], ["thread_id", "f-thread"], ["session_id", "f-session"], ["status", "f-status"]]) {
+    if ($(id).value) q.set(key, $(id).value);
+  }
+  let runs;
+  try { runs = await api(`/api/runs?${q}`); } catch (e) { $("runs").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const box = $("runs");
+  if (!runs.length) {
+    box.innerHTML = `<div class="empty">No runs match.</div>`;
+    if (!S.runId) $("main").innerHTML = `<div class="empty">No runs recorded yet.<br>Set <code>INSPECTOR_ENABLED=true</code> and run the agent, or run <code>make inspector-demo</code>.</div>`;
+    return;
+  }
+  box.innerHTML = "";
+  for (const r of runs) {
+    const el = document.createElement("div");
+    el.className = "run" + (r.run_id === S.runId ? " active" : "");
+    const ctx = threadContext(r);
+    const ctxPill = !ctx ? "" : ctx.continues
+      ? `<span class="pill c-continues" title="Continues a conversation: ${esc(ctx.text)}">↪ +${esc(r.prior_messages)} prior</span>`
+      : `<span class="pill c-new" title="Starts a conversation: ${esc(ctx.text)}">new</span>`;
+    el.innerHTML = `<div class="q"></div>
+      <div class="meta"><span class="pill s-${esc(r.status)}">${esc(r.status)}</span>${ctxPill}
+      <span>${esc(r.agent_id)}@${esc(r.agent_version)}</span>
+      <span>${esc(fmtMs(r.duration_ms) ?? "…")}</span>
+      <span title="thread">⟲ ${esc(shortId(r.thread_id))}</span>
+      <span>${r.started_at ? esc(new Date(r.started_at).toLocaleTimeString()) : ""}</span></div>`;
+    el.querySelector(".q").textContent = r.question_preview || `run ${shortId(r.run_id)}`;
+    el.onclick = () => selectRun(r.run_id);
+    box.appendChild(el);
+  }
+  if (!S.runId) selectRun(runs[0].run_id);
+}
+
+function selectRun(runId) {
+  if (S.source) { S.source.close(); S.source = null; }
+  S.runId = runId; S.upto = null; S.selectedSeq = null; S.focusNode = null;
+  document.querySelectorAll(".run").forEach((el) => el.classList.remove("active"));
+  loadRun().then(() => {
+    // A later click may have selected another run while this one loaded.
+    if (S.runId !== runId) return;
+    if (S.run && S.run.summary.status === "running") follow(runId);
+    loadRuns();
+  });
+}
+
+function follow(runId) {
+  if (S.source) S.source.close();  // never leave a stream behind
+  const source = new EventSource(`/api/runs/${encodeURIComponent(runId)}/stream`);
+  S.source = source;
+  let pending = false;
+  const stale = () => S.source !== source || S.runId !== runId;
+  source.onmessage = () => {
+    if (stale()) { source.close(); return; }
+    if (S.upto !== null || pending) return;
+    pending = true;
+    setTimeout(() => { pending = false; if (!stale()) loadRun(); }, 250);
+  };
+  source.addEventListener("end", () => {
+    source.close();
+    if (stale()) return;  // a newer selection owns S.source now
+    S.source = null;
+    loadRun();
+    loadRuns();
+  });
+}
+
+async function loadRun() {
+  if (!S.runId) return;
+  const requested = S.runId, upto = S.upto;
+  const q = upto !== null ? `?upto=${upto}` : "";
+  let data;
+  try { data = await api(`/api/runs/${encodeURIComponent(requested)}${q}`); }
+  catch (e) {
+    if (S.runId === requested) $("main").innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    return;
+  }
+  // Drop a response that arrived after the selection or replay position moved.
+  if (S.runId !== requested || S.upto !== upto) return;
+  S.run = data;
+  render();
+}
+
+// ---------------------------------------------------------------- rendering
+function card(k, v, title, pending) {
+  const na = v === null || v === undefined || v === "";
+  const label = pending ? "in progress" : "not reported";
+  return `<div class="card" title="${esc(title || "")}"><div class="k">${esc(k)}</div><div class="v${na ? " na" : ""}">${na ? label : esc(v)}</div></div>`;
+}
+
+function render() {
+  const { summary: s, events, topology, total_events: total } = S.run;
+  const checkpoints = events.filter((e) => e.event_type === "checkpoint_saved").length;
+  const models = events.filter((e) => e.event_type === "model_response");
+  const modelIds = [...new Set(models.map((e) => e.model).filter(Boolean))].join(", ");
+  const tokens = s.usage ? `${s.usage.input_tokens ?? "?"} in / ${s.usage.output_tokens ?? "?"} out` : null;
+  const loops = Object.entries(s.loops).map(([n, c]) => `${n} +${c}`).join(", ");
+  const upto = S.upto === null ? total - 1 : S.upto;
+  const running = s.status === "running";
+  const ctx = threadContext(s);
+  const ctxCard = `<div class="card wide" title="Messages in the state when the run began: restored from the thread's checkpoint, carried inside the input, and new this turn. Not reported until the run's input checkpoint is recorded, when the graph has a checkpointer."><div class="k">Conversation</div><div class="v${ctx ? "" : " na"}">${ctx
+    ? `<span class="pill ${ctx.continues ? "c-continues" : "c-new"}">${ctx.continues ? "continues" : "new"}</span> ${esc(ctx.text)}`
+    : "not reported"}</div></div>`;
+  // Skill cards appear only for a run that recorded a skill catalogue; a
+  // graph without skills shows nothing rather than an empty box.
+  const active = Object.entries(s.skills_active || {}).map(([n, a]) => `${n}@${a.version ?? "?"} (${a.source ?? "?"})`).join(", ");
+  const skillCards = (s.skills_available || []).length ? `
+      ${card("Skills offered", s.skills_available.join(", "))}
+      ${card("Skills active", active || "none", "As of the selected event: name@version (activation source). Digest is on each skill_activated event")}
+      ${card("Skill denials", s.skills_denied)}` : "";
+
+  $("main").innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="k">Status</div><div class="v"><span class="pill s-${esc(s.status)}">${esc(s.status)}</span></div></div>
+      ${card("Duration", fmtMs(s.duration_ms), "", running)}
+      ${card("Stop reason", s.stop_reason, "Normalised stop reason: the escalation reason, else the last model response's own", running)}
+      ${card("Escalated", running ? null : (s.escalated ? "yes" : "no"), "", running)}
+      ${card("Model", modelIds || null)}
+      ${card("Tokens", tokens, "As reported by the provider; never estimated")}
+      ${card("Cost", null, "No pricing source is configured, so no cost is shown")}
+      ${card("Tool calls", s.tool_calls)}
+      ${card("Errors", s.errors)}
+      ${card("Loops", loops || "none")}
+      ${card("Checkpoints", checkpoints)}
+      ${card("Events", `${s.events}${s.events_dropped ? ` (${s.events_dropped} dropped)` : ""}`)}
+      ${card("Thread", s.thread_id, s.thread_id)}
+      ${ctxCard}
+      ${card("Session", shortId(s.session_id), s.session_id)}
+      ${card("Graph version", s.graph_version)}${skillCards}
+    </div>
+    <div class="grid2">
+      <div class="panel"><h2>Graph · ${esc(s.agent_id)}@${esc(s.agent_version)}</h2>
+        <div id="graph"></div>
+        <div class="legend"><span class="l-visited">visited (×count)</span><span class="l-current">executing</span><span class="l-warn">escalated</span><span class="l-failed">failed</span><span>dashed = conditional edge</span></div>
+        <div class="replay">
+          <button id="r-prev" aria-label="Previous event">◀</button>
+          <input type="range" id="r-pos" min="0" max="${Math.max(total - 1, 0)}" value="${upto}" aria-label="Replay position">
+          <button id="r-next" aria-label="Next event">▶</button>
+          <button id="r-live">${S.source ? "Live" : "End"}</button>
+          <span class="muted">event ${upto + 1} / ${total}</span>
+        </div>
+      </div>
+      <div class="panel"><h2 id="d-title">Details</h2><pre id="details"></pre></div>
+    </div>
+    <div class="panel timeline"><h2>Timeline ${S.focusNode ? `· node <code>${esc(S.focusNode)}</code> <button id="clear-focus">show all</button>` : ""}</h2>
+      <table><thead><tr><th>#</th><th>+time</th><th>step</th><th>event</th><th>node</th><th>status</th><th>duration</th><th>detail</th></tr></thead>
+      <tbody id="rows"></tbody></table></div>`;
+
+  drawGraph(topology, s, events);
+  drawTimeline(events);
+  showDetails();
+  $("r-pos").oninput = (e) => { scrub(Number(e.target.value)); };
+  $("r-prev").onclick = () => scrub(Math.max(0, upto - 1));
+  $("r-next").onclick = () => scrub(Math.min(total - 1, upto + 1));
+  $("r-live").onclick = () => { S.upto = null; loadRun(); };
+  if ($("clear-focus")) $("clear-focus").onclick = () => { S.focusNode = null; render(); };
+}
+
+let scrubTimer = null;
+function scrub(pos) {
+  S.upto = pos;
+  clearTimeout(scrubTimer);
+  scrubTimer = setTimeout(loadRun, 60);
+}
+
+function showDetails() {
+  const pre = $("details");
+  const ev = S.run.events.find((e) => e.sequence === S.selectedSeq);
+  if (ev) {
+    $("d-title").textContent = `Event #${ev.sequence} · ${ev.event_type}`;
+    pre.textContent = JSON.stringify(ev, null, 2);
+    return;
+  }
+  const s = S.run.summary;
+  $("d-title").textContent = "Run";
+  // The conversation the run started from, read off the events that
+  // recorded it: the input checkpoint (restored) and run_started (input).
+  const events = S.run.events;
+  const started = events.find((e) => e.event_type === "run_started");
+  const entry = events.find((e) => e.event_type === "checkpoint_saved" && known((e.attributes || {}).thread_messages_restored));
+  pre.textContent = JSON.stringify({
+    run_id: s.run_id, question: s.question_preview,
+    conversation: {
+      thread_messages_restored: s.thread_messages_restored,
+      thread_restored_preview: entry ? entry.attributes.thread_restored_preview : undefined,
+      input_messages: s.input_messages,
+      input_prior_messages: s.input_prior_messages,
+      input_prior_preview: started ? started.attributes.input_prior_preview : undefined,
+      state_messages_in_per_model_response: events.filter((e) => e.event_type === "model_response").map((e) => e.attributes.state_messages_in ?? null),
+    },
+    node_visits: s.node_visits,
+    transitions: s.transitions, loops: s.loops, current_node: s.current_node,
+  }, null, 2);
+}
+
+function detailOf(e) {
+  const a = e.attributes || {};
+  switch (e.event_type) {
+    case "model_response": {
+      const calls = (a.tool_calls || []).map((c) => c.name).join(", ");
+      const handed = known(a.state_messages_in) ? ` · ${msgs(a.state_messages_in)} in state` : "";
+      return `${e.model || "model"} · ${a.stop_reason}${calls ? ` → ${calls}` : ""}${e.usage ? ` · ${e.usage.total_tokens ?? "?"} tok` : ""}${handed}`;
+    }
+    case "tool_result":
+      return `${e.tool} · ${a.envelope_status || e.status}${e.error_category ? ` (${e.error_category})` : ""}${a.blocked_by ? ` · blocked by ${a.blocked_by}` : ""}`;
+    case "checkpoint_saved": {
+      const restored = known(a.thread_messages_restored) ? ` · thread held ${msgs(a.thread_messages_restored)} before this run` : "";
+      return `${shortId(a.checkpoint_id)}${a.source ? ` (${a.source})` : ""} → next [${(a.next || []).join(", ")}]${restored}`;
+    }
+    case "skills_available":
+      return `${a.disclosure || ""} · ${(a.skills || []).map((k) => `${k.name}@${k.version}`).join(", ")} · base tools [${(a.base_tools || []).join(", ")}]`;
+    case "skill_activated":
+      return `${e.skill}@${e.skill_version} · ${a.activation_source}${a.carried_over ? " (carried over)" : ""} · ${String(e.skill_digest || "").slice(0, 19)} · tools [${(a.tools || []).join(", ")}]`;
+    case "skill_deactivated": case "skill_denied":
+      return `${e.skill} · ${a.reason || ""}`;
+    case "node_completed": case "node_failed": {
+      const st = a.state_update || {};
+      const keys = Object.entries(st).filter(([, v]) => v !== null && typeof v !== "object").map(([k, v]) => `${k}=${v}`);
+      if (Array.isArray(st.disclosed_tools)) keys.push(`disclosed=[${st.disclosed_tools.join(", ")}]`);
+      return e.error_message || keys.join(" ") || (a.keys_written || []).join(", ");
+    }
+    case "node_started":
+      return `${(a.triggers || []).join(", ")}${known(a.state_messages_in) ? ` · ${msgs(a.state_messages_in)} in state` : ""}`;
+    case "run_started": {
+      const prior = a.input_prior_messages ? `, ${a.input_prior_messages} of them before the question` : "";
+      return `${e.input_preview || ""}${known(a.input_messages) ? ` · input: ${msgs(a.input_messages)}${prior}` : ""}`;
+    }
+    case "run_completed": case "run_failed":
+      return e.error_message || `stop_reason=${a.stop_reason ?? "–"} escalated=${a.escalated ?? "–"}`;
+    default: return "";
+  }
+}
+
+function drawTimeline(events) {
+  const body = $("rows");
+  const t0 = events.length ? new Date(events[0].timestamp).getTime() : 0;
+  for (const e of events) {
+    if (S.focusNode && e.node_id !== S.focusNode) continue;
+    const tr = document.createElement("tr");
+    if (e.sequence === S.selectedSeq) tr.className = "sel";
+    const offset = new Date(e.timestamp).getTime() - t0;
+    const cells = [e.sequence, `+${offset} ms`, e.step ?? "", e.event_type, e.node_id || "", "", fmtMs(e.duration_ms) || "", detailOf(e)];
+    cells.forEach((value, i) => {
+      const td = document.createElement("td");
+      if (i === 5 && e.status) td.innerHTML = `<span class="pill s-${esc(e.status)}">${esc(e.status)}</span>`;
+      else td.textContent = value;
+      if (i < 3 || i === 6) td.className = "mono";
+      tr.appendChild(td);
+    });
+    tr.onclick = () => { S.selectedSeq = e.sequence; render(); };
+    body.appendChild(tr);
+  }
+}
+
+// ---------------------------------------------------------------- graph
+function layout(topo) {
+  const adj = {};
+  topo.edges.forEach((e) => (adj[e.source] = adj[e.source] || []).push(e.target));
+  const layer = { __start__: 0 };
+  const queue = ["__start__"];
+  while (queue.length) {
+    const n = queue.shift();
+    for (const t of adj[n] || []) if (!(t in layer) && t !== "__end__") { layer[t] = layer[n] + 1; queue.push(t); }
+  }
+  let max = Math.max(0, ...Object.values(layer));
+  for (const n of topo.nodes) if (!(n in layer) && n !== "__end__") layer[n] = ++max;
+  layer.__end__ = max + 1;
+  const rows = {};
+  topo.nodes.forEach((n) => (rows[layer[n]] = rows[layer[n]] || []).push(n));
+  const W = 680, GAP = 92, pos = {};
+  Object.entries(rows).forEach(([l, names]) => {
+    names.forEach((n, i) => { pos[n] = { x: (W / (names.length + 1)) * (i + 1), y: 40 + Number(l) * GAP, layer: Number(l) }; });
+  });
+  return { pos, W, H: 40 + (max + 1) * GAP + 40 };
+}
+
+function el(tag, attrs, parent) {
+  const node = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function drawGraph(topo, s, events) {
+  const box = $("graph");
+  if (!topo) { box.innerHTML = `<div class="empty">Topology not recorded for this run.</div>`; return; }
+  const { pos, W, H } = layout(topo);
+  const svg = el("svg", { viewBox: `0 0 ${W + 120} ${H}`, role: "img", "aria-label": "Graph topology with execution overlay" });
+  const defs = el("defs", {}, svg);
+  for (const [id, color] of [["arrow", "var(--line)"], ["arrow-hot", "var(--accent)"]]) {
+    const m = el("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+    el("path", { d: "M0,0 L10,5 L0,10 z", fill: color }, m);
+  }
+  const NW = 128, NH = 38;
+  const failed = new Set(events.filter((e) => e.event_type === "node_failed").map((e) => e.node_id));
+  const visits = { ...s.node_visits };
+  if (s.events) visits.__start__ = 1;
+  if (s.status === "ok" || s.status === "escalated") visits.__end__ = 1;
+
+  for (const e of topo.edges) {
+    const a = pos[e.source], b = pos[e.target];
+    if (!a || !b) continue;
+    const count = s.transitions[`${e.source}->${e.target}`] || 0;
+    let d;
+    if (e.source === e.target) {
+      const x = a.x + NW / 2, y = a.y;
+      d = `M${x},${y - 8} C${x + 56},${y - 34} ${x + 56},${y + 34} ${x},${y + 8}`;
+    } else if (b.layer > a.layer) {
+      const y1 = a.y + NH / 2, y2 = b.y - NH / 2 - 2;
+      d = `M${a.x},${y1} C${a.x},${(y1 + y2) / 2} ${b.x},${(y1 + y2) / 2} ${b.x},${y2}`;
+    } else {
+      const right = a.x >= b.x;
+      const sx = a.x + (right ? NW / 2 : -NW / 2), tx = b.x + (right ? NW / 2 : -NW / 2);
+      const bulge = (right ? 1 : -1) * (48 + 22 * Math.abs(a.layer - b.layer));
+      d = `M${sx},${a.y} C${sx + bulge},${a.y} ${tx + bulge},${b.y} ${tx + (right ? 2 : -2)},${b.y}`;
+    }
+    const path = el("path", { d, class: `edge${e.conditional ? " cond" : ""}${count ? " hot" : ""}`,
+      "marker-end": `url(#${count ? "arrow-hot" : "arrow"})`, "stroke-width": count ? Math.min(1.5 + count, 5) : 1.5 }, svg);
+    if (count) path.dataset.count = count;
+  }
+  for (const n of topo.nodes) {
+    const p = pos[n];
+    const terminal = n === "__start__" || n === "__end__";
+    const cls = ["node"];
+    if (visits[n]) cls.push("visited");
+    if (n === "escalate" && visits[n]) cls.push("warn");
+    if (failed.has(n)) cls.push("failed");
+    if (s.current_node === n) cls.push("current");
+    if (S.focusNode === n) cls.push("selected");
+    const g = el("g", { class: cls.join(" "), tabindex: 0, role: "button", "aria-label": `${n}, visited ${visits[n] || 0} times` }, svg);
+    if (terminal) el("circle", { cx: p.x, cy: p.y, r: 17 }, g);
+    else el("rect", { x: p.x - NW / 2, y: p.y - NH / 2, width: NW, height: NH, rx: 8 }, g);
+    const t = el("text", { x: p.x, y: p.y }, g);
+    t.textContent = terminal ? (n === "__start__" ? "START" : "END") : n;
+    if (!terminal && visits[n]) {
+      const b = el("g", { class: "badge" }, g);
+      el("circle", { cx: p.x + NW / 2 - 4, cy: p.y - NH / 2 + 2, r: 11 }, b);
+      el("text", { x: p.x + NW / 2 - 4, y: p.y - NH / 2 + 2 }, b).textContent = `×${visits[n]}`;
+    }
+    if (!terminal) {
+      const pick = () => { S.focusNode = S.focusNode === n ? null : n; S.selectedSeq = null; render(); };
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+    }
+  }
+  box.innerHTML = "";
+  box.appendChild(svg);
+  // Edge counts are placed once the paths exist, at each path's midpoint.
+  svg.querySelectorAll("path.edge[data-count]").forEach((path) => {
+    const len = path.getTotalLength();
+    const pt = path.getPointAtLength(len / 2);
+    const label = el("text", { x: pt.x + 6, y: pt.y - 4, class: "edge-label" }, svg);
+    label.textContent = `×${path.dataset.count}`;
+  });
+}
+
+// ---------------------------------------------------------------- boot
+for (const id of ["f-agent", "f-thread", "f-session", "f-status"]) $(id).addEventListener("change", loadRuns);
+setInterval(() => { if ($("f-auto").checked && S.upto === null) { loadRuns(); if (!S.source && S.run && S.run.summary.status === "running") loadRun(); } }, 3000);
+loadRuns();
+</script>
+</body>
+</html>

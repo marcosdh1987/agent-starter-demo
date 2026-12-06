@@ -1,0 +1,1 @@
+../../../.github/skills-external/langchain-architecture/SKILL.md

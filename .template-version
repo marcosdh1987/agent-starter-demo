@@ -1,0 +1,16 @@
+# Last governance sync from the upstream template (make template-sync).
+ref: v0.8.0
+commit: 429cc40
+date: 2026-08-23
+tool: all
+paths:
+  - .github/skills
+  - .github/skills-external
+  - .github/agents
+  - .github/architecture.md
+  - .github/standards.md
+  - .github/sdlc.md
+  - .github/orchestration.md
+  - .github/automation.md
+  - .github/portability.md
+  - adapters/templates

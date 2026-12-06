@@ -1,0 +1,51 @@
+name: Docs and Quality Guardrails
+
+on:
+  pull_request:
+    branches:
+      - "**"
+
+# Least privilege: these jobs only read the repository. Without this key the
+# workflow inherits the repository/organization default, which is often
+# read/write on every scope.
+permissions:
+  contents: read
+
+jobs:
+  enforce-docs-and-quality:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Install dependencies
+        run: make install
+
+      # Same gate as local `make ci`; the logic lives once, in the Makefile,
+      # so a green local run cannot disagree with CI.
+      - name: Enforce docs update when src/tests change
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch origin "${BASE_REF}" --depth=1
+          make check-docs-coverage DOCS_BASE_REF=FETCH_HEAD
+
+      # CI is read-only: it verifies, it never mutates the tree. `make format`
+      # and `make fix` rewrite files, so running them here would mask drift
+      # instead of failing on it. See .github/automation.md.
+      - name: Run quality gate
+        run: make check
+
+      - name: Run harness drift gate
+        run: make check-sync

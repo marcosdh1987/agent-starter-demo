@@ -1,0 +1,36 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: langchain-agent-api
+    ports:
+      - "8008:8008"
+    env_file:
+      - .env
+    environment:
+      # No PYTHONPATH=/app/src here: the package is pip-installed in the image,
+      # and adding the source tree as well would give the interpreter two paths
+      # to the same modules — two module objects, and therefore two independent
+      # copies of the app's `_agent` global.
+      - API_HOST=0.0.0.0
+      - API_PORT=8008
+    restart: unless-stopped
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: langchain-agent-webui
+    ports:
+      - "3001:8080"
+    environment:
+      - OPENAI_API_BASE_URL=http://api:8008/v1
+      - OPENAI_API_KEY=sk-placeholder
+      - WEBUI_AUTH=False
+    depends_on:
+      - api
+    volumes:
+      - open_webui_data:/app/backend/data
+    restart: unless-stopped
+
+volumes:
+  open_webui_data:

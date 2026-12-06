@@ -1,0 +1,48 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-added-large-files
+        args: ['--maxkb=10000']
+
+  # Keep this rev in lockstep with the ruff version in the dev dependency group
+  # (pyproject `[dependency-groups].dev`). A mismatch makes `make fix` and the
+  # pre-commit hook disagree on import order and fight each other on every commit.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.10
+    hooks:
+      - id: ruff
+        args: [ --fix ]
+      - id: ruff-format
+
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.7.1
+    hooks:
+      - id: nbstripout
+
+  # Engineering telemetry emitter: aggregate git evidence, sent after the
+  # commit exists and after a checkout changes branch. Runs on post-commit and
+  # post-checkout only -- never on pre-commit, because telemetry must not be
+  # able to fail a commit. `|| true` keeps that true even if the client itself
+  # breaks. Two entries so each stage names its own trigger. Installed by
+  # `make setup-hooks`.
+  - repo: local
+    hooks:
+      - id: observability-post-commit
+        name: observability snapshot after commit (non-blocking)
+        entry: bash -c '.venv/bin/python -m observability.client.cli snapshot --trigger commit --quiet || true'
+        language: system
+        stages: [post-commit]
+        always_run: true
+        pass_filenames: false
+      - id: observability-post-checkout
+        name: observability snapshot after checkout (non-blocking)
+        entry: bash -c '.venv/bin/python -m observability.client.cli snapshot --trigger checkout --quiet || true'
+        language: system
+        stages: [post-checkout]
+        always_run: true
+        pass_filenames: false

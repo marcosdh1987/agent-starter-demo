@@ -1,0 +1,38 @@
+FROM python:3.11-slim
+
+# ------------------------------------------------------------------
+# Environment
+# ------------------------------------------------------------------
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# ------------------------------------------------------------------
+# Dependencies
+# ------------------------------------------------------------------
+COPY pyproject.toml README.md ./
+COPY src/ ./src/
+RUN pip install --no-cache-dir --upgrade pip \
+ && pip install --no-cache-dir .
+
+# ------------------------------------------------------------------
+# Runtime
+# ------------------------------------------------------------------
+# The FastAPI app now ships inside the installed package, so there is nothing
+# left to copy in separately.
+EXPOSE 8008
+
+# No curl in python:3.11-slim, and installing it would cost a package layer for
+# one HTTP GET. The interpreter is already here, and urlopen raises on a non-2xx
+# response -- which is exactly the non-zero exit Docker is looking for.
+#
+# --start-period is generous on purpose: startup imports LangChain and LangGraph
+# and may discover MCP tools. A check that failed during that window would make
+# `depends_on: condition: service_healthy` flap in the agent network.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=5 \
+  CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('API_PORT', '8008') + '/health', timeout=4).read()" || exit 1
+
+# The console script reads API_HOST and API_PORT from the environment, so one
+# image serves every agent in a network without a per-service command override.
+CMD ["langchain-agent-api"]

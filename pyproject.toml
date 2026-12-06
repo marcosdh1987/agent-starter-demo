@@ -1,0 +1,302 @@
+[project]
+name = "ml-langchain-agent"
+version = "0.1.0"
+description = "Reusable LangChain/LangGraph agent template with reflection, tools, and Langfuse prompt management"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # Floors raised together: langchain 1.2 caps langgraph below 1.1, and
+    # langgraph 1.0 only resolves an end-of-life Studio server. See
+    # docs/architecture/dependency-upgrade-plan.md (U1).
+    "langchain>=1.5.2",
+    "langgraph>=1.2.24",
+    # Pinned below 1.5 on purpose: 1.5.x requires langchain-core>=1.5.2, which
+    # cascades a bump through nine locked packages. 1.4.8 needs only
+    # langchain-core>=1.4.7, a patch-level move from the locked 1.4.0.
+    # See docs/adr/0002-anthropic-native-dual-track.md.
+    "langchain-anthropic>=1.4.8,<1.5",
+    # Declared explicitly, not inherited: infrastructure/model/anthropic_native.py
+    # imports the SDK directly to demonstrate the Anthropic-native track.
+    "anthropic>=0.96.0,<1.0.0",
+    "langchain-aws>=0.2.28",
+    "langchain-google-genai>=2.1.5",
+    "langchain-ollama>=0.3.3",
+    "langchain-openai>=1.1.10",
+    "langchain-community>=0.4.1",
+    "langchain-mcp-adapters>=0.1.9",
+    "langfuse>=3.14.5",
+    "fastapi>=0.133.1",
+    "uvicorn>=0.41.0",
+    # Declared explicitly rather than inherited from anthropic/langfuse:
+    # infrastructure/tools/remote_agent.py imports it directly to call peer
+    # agents, and a transitive dependency is one someone else may drop.
+    "httpx>=0.27",
+    "pydantic-settings>=2.13.1",
+    "wikipedia>=1.4.0",
+    "python-dotenv>=1.0.0",
+    "python-multipart>=0.0.18",
+]
+
+[project.scripts]
+langchain-agent = "langchain_agent.interface.cli.main:main"
+langchain-agent-api = "langchain_agent.interface.api.server:main"
+
+[project.optional-dependencies]
+sqlite = [
+    "langgraph-checkpoint-sqlite>=3.0.2,<3.1",
+]
+# The opt-in browser capability (`make init ... WITH=browser`). Never a base
+# dependency: tests/test_default_footprint.py fails if it becomes one. The
+# Chromium binary is a separate, explicit download (`make browser-install`).
+browser = [
+    "playwright>=1.49",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/langchain_agent"]
+# Two subpackages are repository material rather than product code and must not
+# ship in the wheel: the harness engine (whose only runtime dependency, jinja2,
+# is a dev dependency) and the certification study material, which is about the
+# exam rather than about building agents.
+exclude = [
+    "src/langchain_agent/skills_sync",
+    "src/langchain_agent/certification",
+]
+
+[tool.ruff]
+# General Ruff configuration.
+line-length = 88
+target-version = "py311"
+
+# Directories to include and exclude.
+# `*.ipynb` is listed so that `ruff check notebooks/` sees the same files the
+# pre-commit hook does. Without it the hook (which passes explicit filenames and
+# therefore bypasses this list) finds errors that a local `ruff check` reports
+# as clean — the notebooks then drift until a commit fails for no visible reason.
+include = ["*.py", "*.pyi", "*.ipynb", "**/pyproject.toml"]
+extend-exclude = [
+    ".venv",
+    ".git",
+    "__pycache__",
+    "*.egg-info",
+    "build",
+    "dist",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "htmlcov",
+]
+
+[tool.ruff.lint]
+# Enabled rules (compatible with Black, Flake8, isort, pyupgrade, bugbear).
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes
+    "I",      # isort (import ordering)
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "UP",     # pyupgrade (modernize Python code)
+    "ARG",    # flake8-unused-arguments
+    "C90",    # mccabe (complexity)
+    "T20",    # flake8-print (catch forgotten prints)
+    "SIM",    # flake8-simplify
+    "TCH",    # flake8-type-checking
+    "TID",    # flake8-tidy-imports (absolute imports + layer boundaries)
+    "RUF",    # Ruff-specific rules
+]
+
+# Rules deliberately disabled.
+ignore = [
+    "E501",   # line too long (handled by the formatter)
+    "B008",   # function calls in argument defaults (idiomatic in FastAPI)
+    "C901",   # too complex (tune per project needs)
+    "W191",   # indentation contains tabs (handled by the formatter)
+]
+
+# Allow autofix for these rules.
+fixable = ["ALL"]
+unfixable = []
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401", "F403"]
+# Pytest fixtures often look unused; boundary tests import across layers on purpose.
+# ARG005 joins ARG001/ARG002 for the same reason: a stub handler must match the
+# signature the contract requires, whether or not this particular test reads it.
+"tests/**/*.py" = ["ARG001", "ARG002", "ARG005", "TCH001", "TCH002", "TCH003", "TID251"]
+# Repository tooling and runnable examples print to stdout by design.
+"scripts/*.py" = ["T201"]
+# An example is a consumer, like a notebook: reaching into infrastructure to
+# show a concrete adapter is the point.
+"examples/*.py" = ["T201", "TID251"]
+"src/langchain_agent/skills_sync/*.py" = ["T201", "TID251"]
+# The telemetry emitter's CLI prints to stdout by design: it IS the user
+# interface for `make work-start`, `make observability-doctor` and friends.
+"observability/client/cli.py" = ["T201"]
+# Study material reads the agent code to teach it, which means reaching across
+# layers exactly as a notebook does.
+"src/langchain_agent/certification/*.py" = ["TID251"]
+# TID251 (the layer ban below) is expressed as an ignore-where-allowed rather
+# than a select-where-forbidden, because negated globs behave differently across
+# ruff versions. The layers listed here are the ones permitted to reach
+# infrastructure and interface.
+"src/langchain_agent/infrastructure/**/*.py" = ["TID251"]
+# A blueprint becomes `infrastructure/graph/builder.py` the moment `make init`
+# copies it, so it lives under the same exemption. Linting them here rather
+# than only after init is what stops a blueprint from shipping an error that
+# surfaces in someone else's generated project.
+"blueprints/**/*.py" = ["TID251"]
+"src/langchain_agent/interface/**/*.py" = ["TID251"]
+"src/langchain_agent/agent.py" = ["TID251"]  # the composition root
+# Tutorial notebooks: printing IS the output, imports land next to the cell that
+# needs them, and unused names are often left in to show an API. `make check`
+# does not lint notebooks at all; this keeps the pre-commit hook, which does,
+# from fighting the way notebooks are legitimately written.
+#
+# TID251 is included because the layer ban constrains code *inside* the package.
+# A notebook is a consumer, exactly like a downstream user, and reaching into
+# `infrastructure` to demonstrate a concrete adapter is the point of a tutorial.
+"notebooks/**" = ["T20", "E402", "F401", "ARG001", "RUF005", "TID251"]
+
+[tool.ruff.lint.flake8-type-checking]
+# Pydantic resolves model annotations at class-construction time, so a type used
+# only in a model field is still needed at runtime. Without this, TC003 moves the
+# import into a TYPE_CHECKING block and the model raises NameError on import.
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+# .github/standards.md mandates absolute imports only — enforce it mechanically.
+ban-relative-imports = "all"
+
+# Fast, editor-integrated half of the layer enforcement. The authoritative half
+# is tests/test_architecture_boundaries.py, which walks the AST and covers rules
+# this cannot express; treat that test as the source of truth if the two ever
+# disagree.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"langchain_agent.infrastructure".msg = "Layer violation: depend on langchain_agent.application.ports, not on a concrete adapter."
+"langchain_agent.interface".msg = "Layer violation: nothing may depend on the interface layer."
+
+[tool.ruff.lint.isort]
+# Black-compatible configuration.
+known-first-party = ["langchain_agent"]
+combine-as-imports = true
+force-wrap-aliases = true
+
+[tool.ruff.lint.mccabe]
+# Maximum cyclomatic complexity.
+max-complexity = 10
+
+[tool.ruff.format]
+# Formatter configuration (Black-compatible).
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = true
+docstring-code-line-length = "dynamic"
+
+[tool.mypy]
+# Permissive baseline. Strictness is applied per layer below rather than
+# globally: the layers we own outright can afford it, the ones that wrap
+# third-party SDKs cannot without a wall of unavoidable ignores.
+python_version = "3.11"
+files = ["src", "scripts", "examples", "observability"]
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true
+
+# Domain and application are pure and fully ours — hold them to a real standard.
+[[tool.mypy.overrides]]
+module = ["langchain_agent.domain.*", "langchain_agent.application.*"]
+disallow_untyped_defs = true
+disallow_any_generics = true
+warn_return_any = true
+
+# Repository tooling, vendored from the governance template.
+[[tool.mypy.overrides]]
+module = ["langchain_agent.skills_sync.*"]
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+# Pytest configuration.
+testpaths = ["tests"]
+# `observability/` is a bounded context living at the repository root rather
+# than inside the package, so the root must be importable for its suite.
+pythonpath = ["src", "."]
+python_files = "test_*.py"
+python_functions = "test_*"
+addopts = [
+    "--strict-markers",
+    "--tb=short",
+    "--cov-report=term-missing:skip-covered",
+]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "integration: marks tests as integration tests",
+    "browser_live: launches a real Chromium against a local web app (RUN_BROWSER_LIVE=1 and the browser extra); never in CI",
+]
+filterwarnings = [
+    # The migration shims are gone, so a DeprecationWarning raised from inside
+    # this package is now a real signal rather than expected noise.
+    "error::DeprecationWarning:langchain_agent",
+]
+
+[tool.coverage.run]
+# Coverage configuration.
+source = ["src/langchain_agent", "observability"]
+omit = [
+    "tests/*",
+    "*/migrations/*",
+    "*/__pycache__/*",
+    ".venv/*",
+    # Repository tooling, covered by its own harness tests upstream.
+    "src/langchain_agent/skills_sync/*",
+    "src/langchain_agent/certification/*",
+]
+
+[tool.coverage.report]
+# Calibrated from the observed value, kept a few points below it on purpose: a
+# floor should catch a real regression, not fail on a rounding change. Raise it
+# when the number moves up, never lower it to make a build pass.
+#
+# 75 -> 88 (2026-07-30): the certification work added ~40 pure domain modules,
+# each landing with exhaustive tests, which pulled the aggregate from 79% to 92%.
+fail_under = 88
+# Coverage reports.
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "class .*\\bProtocol\\):",
+    "@(abc\\.)?abstractmethod",
+]
+
+[dependency-groups]
+dev = [
+    "bandit>=1.9.2",
+    "pre-commit>=4.3.0",
+    "pytest>=9.0.2",
+    "pytest-cov>=7.0.0",
+    "mypy>=1.11",
+    # Pinned in lockstep with the ruff rev in .pre-commit-config.yaml.
+    "ruff==0.14.10",
+    # Used only by the harness engine (src/langchain_agent/skills_sync).
+    "jinja2>=3.1",
+    "langgraph-checkpoint-sqlite>=3.0.2,<3.1",
+    # Notebook tooling: the Jupyter kernel `make install` registers and the
+    # output stripper `make format` runs. Development only, so an image built
+    # from the wheel does not carry Jupyter, debugpy and ZeroMQ.
+    "nbstripout>=0.7.0",
+    "ipykernel",
+]

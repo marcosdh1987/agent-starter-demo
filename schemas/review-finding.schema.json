@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Layer-boundary review findings",
+  "description": "The shape `claude -p --json-schema` is constrained to. Mirrors domain/review/passes.Finding; additionalProperties is false for the same reason a tool_use schema sets it — without it the model may add fields and still validate.",
+  "type": "object",
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Repository-relative path."
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-indexed line the finding anchors to."
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["critical", "high", "medium", "low"]
+          },
+          "summary": {
+            "type": "string",
+            "description": "One sentence stating the violation."
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "How sure the reviewer is. Report low-confidence findings too; filtering happens downstream."
+          },
+          "detected_pattern": {
+            "type": "string",
+            "description": "Which cue triggered it, so false positives can be analysed by pattern."
+          }
+        },
+        "required": ["file", "line", "severity", "summary", "confidence"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["findings"],
+  "additionalProperties": false
+}

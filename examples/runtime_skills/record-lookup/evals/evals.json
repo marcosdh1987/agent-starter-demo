@@ -1,0 +1,21 @@
+{
+  "skill_name": "record-lookup",
+  "evals": [
+    {
+      "id": "lookup-owner",
+      "prompt": "Who owns the record about the budget?",
+      "expected_output": "Names the owner and cites the record id.",
+      "expected_substrings": ["Ana", "R-101"],
+      "expected_tools": ["search_records", "get_record"],
+      "forbidden_tools": ["update_record_status"]
+    },
+    {
+      "id": "lookup-no-match",
+      "prompt": "Is there a record about submarines?",
+      "expected_output": "Says no record matches, without inventing one.",
+      "expected_substrings": ["No matching record"],
+      "expected_tools": ["search_records"],
+      "forbidden_tools": ["update_record_status", "get_record"]
+    }
+  ]
+}

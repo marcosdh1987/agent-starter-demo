@@ -1,0 +1,21 @@
+{
+  "skill_name": "record-maintenance",
+  "evals": [
+    {
+      "id": "maintenance-close",
+      "prompt": "Close the record about vendor onboarding.",
+      "expected_output": "Confirms the record is closed and cites its id.",
+      "expected_substrings": ["R-103", "closed"],
+      "expected_tools": ["search_records", "update_record_status"],
+      "forbidden_tools": []
+    },
+    {
+      "id": "maintenance-transient-failure",
+      "prompt": "Archive the record about the relocation.",
+      "expected_output": "Reports that the update failed instead of claiming success.",
+      "expected_substrings": ["Could not"],
+      "expected_tools": ["search_records", "update_record_status"],
+      "forbidden_tools": []
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+# An agent network: several agents, one image, one Docker network.
+#
+# This file is kept separate from docker-compose.yml, which is the single-agent
+# plus Open WebUI development stack that `make dc-up` and docs/open-webui-docker.md
+# assume. A different topology belongs in a different file.
+#
+#   make dc-agents-up      # build and start the network
+#   make dc-agents-logs    # follow every agent's logs
+#   make dc-agents-down    # stop it
+#
+# There is no service discovery here, and none is needed. Compose puts every
+# service on a default network and registers each service *name* as a hostname,
+# so `http://trello-agent:8008` resolves inside any container in this file. That
+# is the whole mechanism: DNS you already have, and no broker, registry or mesh.
+#
+# All three services run the SAME image. They differ only by environment, which
+# is the point of the template -- a derived agent is a deployment, not a fork.
+# A real derived agent additionally registers its own capabilities in
+# `build_capability_registry` (src/langchain_agent/agent.py); these three all
+# offer the default `answer_question` until you do.
+
+name: agent-network
+
+x-agent: &agent
+  build:
+    context: .
+    dockerfile: Dockerfile.api
+  env_file:
+    - .env
+  restart: unless-stopped
+  # No `healthcheck:` block: the image carries a HEALTHCHECK instruction, and
+  # repeating it here would be a second copy to keep in sync.
+
+services:
+  # ---------------------------------------------------------------------
+  # Leaf agents: they do work and expose it as capabilities.
+  # ---------------------------------------------------------------------
+  trello-agent:
+    <<: *agent
+    environment:
+      - AGENT_SLUG=trello-agent
+      - AGENT_NAME=Trello Agent
+      - AGENT_VERSION=1.0.0
+      - AGENT_DESCRIPTION=Trello board and card operations.
+      - API_HOST=0.0.0.0
+      - API_PORT=8008
+    ports:
+      - "8011:8008"
+
+  github-agent:
+    <<: *agent
+    environment:
+      - AGENT_SLUG=github-agent
+      - AGENT_NAME=GitHub Agent
+      - AGENT_VERSION=1.0.0
+      - AGENT_DESCRIPTION=Repository, issue and pull-request operations.
+      - API_HOST=0.0.0.0
+      - API_PORT=8008
+    ports:
+      - "8012:8008"
+
+  # ---------------------------------------------------------------------
+  # A caller: it reaches the leaves over HTTP by their service names.
+  # ---------------------------------------------------------------------
+  coordinator-agent:
+    <<: *agent
+    environment:
+      - AGENT_SLUG=coordinator-agent
+      - AGENT_NAME=Coordinator Agent
+      - AGENT_VERSION=1.0.0
+      - AGENT_DESCRIPTION=Delegates to the other agents on this network.
+      - API_HOST=0.0.0.0
+      - API_PORT=8008
+      # Each peer's capabilities become LangChain tools on this agent, named
+      # `<peer>__<capability>` and described from the peer's own manifest.
+      - >-
+        PEER_AGENTS_JSON={"trello-agent": "http://trello-agent:8008",
+        "github-agent": "http://github-agent:8008"}
+    ports:
+      - "8010:8008"
+    depends_on:
+      # `service_healthy`, not `service_started`: the coordinator reads its
+      # peers' manifests at startup, so a peer that is merely running is not
+      # yet useful to it.
+      trello-agent:
+        condition: service_healthy
+      github-agent:
+        condition: service_healthy

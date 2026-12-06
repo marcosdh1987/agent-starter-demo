@@ -1,0 +1,54 @@
+# Build context exclusions.
+#
+# The most important line in this file is `.env`. Compose supplies it at run
+# time through `env_file:`, and an image layer that carries it hands every
+# secret to anyone who can pull the image.
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Virtualenvs and VCS
+.venv/
+venv/
+.git/
+.gitignore
+
+# Caches and build artefacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+
+# Repository material that is not product code
+tests/
+docs/
+notebooks/
+learning/
+memory/
+scripts/
+adapters/
+blueprints/
+examples/
+.github/
+.devcontainer/
+
+# Generated AI-harness workspaces
+.claude/
+.codex/
+.opencode/
+.agents/
+.cursor/
+
+# Editor and OS noise
+.vscode/
+.idea/
+.DS_Store

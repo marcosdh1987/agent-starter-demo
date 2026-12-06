@@ -1,0 +1,66 @@
+# Headless Claude Code as a CI reviewer.
+#
+# Three things here are deliberate and are the substance of exam objectives
+# D3.7 and D3.8:
+#
+#   -p / --print          runs non-interactively, so the job cannot hang waiting
+#                         for input that will never come.
+#   --output-format json  makes the result parseable instead of prose.
+#   --json-schema         constrains that JSON to a shape the next step can rely
+#                         on — the same guarantee `tool_use` with a strict schema
+#                         gives inside the API.
+#
+# A fourth is about *session context isolation* (D3.9): this reviewer is a fresh
+# instance that did not write the code. The session that produced a change still
+# holds the reasoning behind it, and that reasoning is what a review has to
+# doubt.
+#
+# The job is advisory. It writes to the step summary and never fails the build,
+# because a review that blocks a merge on a model's judgement is a different
+# decision than the one this repository has made — `make check` is the gate.
+name: Claude Architecture Review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    # Skip forks: they cannot read secrets, so the step would fail for a reason
+    # that has nothing to do with the change.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Review the diff against the layer rules
+        id: review
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "origin/${{ github.base_ref }}...HEAD" \
+            -- 'src/**/*.py' > /tmp/changed.txt
+          if [ ! -s /tmp/changed.txt ]; then
+            echo "No source files changed; nothing to review." \
+              >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          claude -p "Review the changed Python files against the layer rules in \
+            .github/domain-boundaries.md. Report every violation you find, \
+            including ones you are uncertain about — a downstream step ranks \
+            them, so do not filter by severity here. Changed files: \
+            $(tr '\n' ' ' < /tmp/changed.txt)" \
+            --output-format json \
+            --json-schema schemas/review-finding.schema.json \
+            > /tmp/findings.json
+          python3 scripts/render_review.py /tmp/findings.json \
+            >> "$GITHUB_STEP_SUMMARY"
